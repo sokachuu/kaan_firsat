@@ -233,6 +233,16 @@ def test_hepsiburada_bedenleri_ayni_renk():
     assert durum is True and metin == "2XL" and eslesen[0]["fiyat"] == 520
 
 
+def test_giyim_mi():
+    assert R.giyim_mi("Strong Surf Olta Kamışı 420 cm Olta Takımı") is False
+    assert R.giyim_mi("Erkek Kapüşonlu Sweatshirt") is True
+    assert R.giyim_mi("Anker Powerbank", "Elektronik/Aksesuar") is False
+    assert R.giyim_mi("Basic Tee", "Giyim/T-Shirt") is True
+    assert R.giyim_mi("Olta Kamışı", "Spor & Outdoor/Balıkçılık/Olta Kamışı") is False
+    assert R.giyim_mi("Sneaker", "Ayakkabı/Sneaker") is True
+    assert R.giyim_mi("Herhangi", "", moda=True) is True
+
+
 def test_cinsiyet_ve_yasakli():
     ayar = A.VARSAYILAN
     assert R.on_suzgec("Kadın Kapüşonlu Sweatshirt", ayar) == "kadın ürünü"

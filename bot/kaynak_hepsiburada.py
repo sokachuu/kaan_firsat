@@ -233,6 +233,7 @@ def sayfa_cozumle(html):
             "stokta": _stok(urun),
             "kategori": temizle(ilk_deger(urun, "categoryPath", "categoryName", "mainCategoryName") or ""),
             "bedenler": _bedenler(urun),
+            "moda": urun.get("isFashionProduct") if isinstance(urun.get("isFashionProduct"), bool) else None,
         })
         eski = [e for e in eski if e]
         if d["fiyat"]:

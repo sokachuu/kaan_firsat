@@ -10,8 +10,8 @@ _AYAKKABI = ("ayakkabi", "sneaker", "bot", "botu", "terlik", "krampon", "cizme",
 _ALT = ("pantolon", "jean", "kot", "sort", "esofman alti", "jogger", "tayt", "chino", "kargo pantolon",
         "bermuda", "alt esofman")
 _GIYIM_IPUCU = ("tisort", "t shirt", "sweatshirt", "hoodie", "kazak", "gomlek", "mont", "ceket", "yelek",
-                "polo", "esofman", "pantolon", "jean", "sort", "hirka", "kaban", "parka", "atlet", "body",
-                "takim", "pijama", "eşofman", "triko", "sweat")
+                "polo yaka", "esofman", "pantolon", "jean", "sort", "hirka", "kaban", "parka", "atlet",
+                "pijama", "triko", "sweat")
 
 
 # ---------------------------------------------------------------- beden
@@ -74,9 +74,23 @@ def beden_kontrol(detay, ad, bedenler_ayari):
     return False, f"bedenin ({istenen}) stokta yok", []
 
 
-def giyim_mi(ad, kategori=""):
-    m = sade(f"{ad} {kategori}")
-    return "giyim" in m or any(re.search(r"(?<![a-z])" + k, m) for k in _GIYIM_IPUCU + _AYAKKABI)
+_GIYIM_KATEGORI = ("giyim", "ayakkabi", "sweatshirt", "tisort", "pantolon", "mont", "ceket", "esofman", "sneaker",
+                   "gomlek", "kazak", "hirka", "jean", "sort", "terlik", "bot", "elbise", "etek", "ic giyim")
+
+
+def giyim_mi(ad, kategori="", moda=None):
+    """Beden kontrolü gereken bir giyim/ayakkabı ürünü mü? Önce sitenin kendi kategorisine bakar."""
+    if moda is not None:
+        return bool(moda)
+    k = sade(kategori)
+    if k:
+        return any(re.search(r"(?<![a-z])" + t + r"(?![a-z])", k) or (len(t) > 4 and t in k) for t in _GIYIM_KATEGORI)
+    m = sade(ad)
+    for t in _GIYIM_IPUCU + _AYAKKABI:
+        desen = r"(?<![a-z])" + t + (r"(?![a-z])" if len(t) <= 4 else "")
+        if re.search(desen, m):
+            return True
+    return False
 
 
 # ---------------------------------------------------------------- ürün süzgeci
@@ -166,7 +180,7 @@ def degerlendir(aday, detay, ayar, akakce=None, gecmis=None):
     if beden_durum is False:
         s["neden"] = beden_metni
         return s
-    if beden_durum is None and giyim_mi(ad, d.get("kategori", "")) and not d.get("bedenler") \
+    if beden_durum is None and giyim_mi(ad, d.get("kategori", ""), d.get("moda")) and not d.get("bedenler") \
             and not aday.get("tek_beden"):
         s["neden"] = "beden bilgisi okunamadı"
         return s
