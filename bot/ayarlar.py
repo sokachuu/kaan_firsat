@@ -31,6 +31,7 @@ VARSAYILAN = {
     "akakce_kategorileri": ["Elektronik", "Bilgisayar", "Telefon", "Oyun", "Spor", "Outdoor", "Kamp",
                             "Giyim", "Ayakkabı", "Saat", "Aksesuar", "Kişisel Bakım", "Hobi", "Oto"],
     "akakce_haric_kategoriler": ["Anne", "Bebek", "Oyuncak", "Kadın"],
+    "akakce_haric_urun_turleri": ["kitap", "dergi", "plak", "bebek", "cocuk", "kadin", "oyuncak", "makyaj"],
     "aramalar": {"Genel": ["bluetooth kulaklık", "powerbank", "erkek sweatshirt", "erkek spor ayakkabı"]},
     "yasakli_kelimeler": ["makyaj", "ruj", "oje", "rimel", "maskara", "fondöten", "allık", "eyeliner",
                           "kapatıcı", "epilasyon", "ağda", "sütyen", "bebek bezi", "emzik", "biberon"],
@@ -144,7 +145,8 @@ def dogrula(ham):
             ayar["sessiz_saatler"] = str(ham["sessiz_saatler"] or "").strip()
         except ValueError:
             hatalar.append("sessiz_saatler: '00:00-08:00' biçiminde olmalı")
-    for anahtar in ("magazalar", "akakce_kategorileri", "akakce_haric_kategoriler", "yasakli_kelimeler"):
+    for anahtar in ("magazalar", "akakce_kategorileri", "akakce_haric_kategoriler", "akakce_haric_urun_turleri",
+                    "yasakli_kelimeler"):
         if anahtar in ham:
             ayar[anahtar] = _metin_listesi(ham[anahtar])
     if not ayar["magazalar"]:

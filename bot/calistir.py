@@ -7,6 +7,7 @@ import time
 import traceback
 from collections import Counter
 from pathlib import Path
+from urllib.parse import urlparse
 
 from . import ayarlar as A
 from . import kaynak_akakce as AK
@@ -266,6 +267,9 @@ class Calisma:
         if it.get("indirim", 0) < max(8, a["en_az_indirim"] * 0.5):
             return None
         if R.on_suzgec(it["ad"], a):
+            return None
+        tur = sade(urlparse(it.get("url", "")).path.strip("/").split("/")[0])
+        if any(sade(h) and sade(h) in tur for h in a.get("akakce_haric_urun_turleri") or []):
             return None
         kayit = self.durum.v["akakce"].get(it["no"])
         if kayit and abs(kayit.get("p", 0) - it["fiyat"]) < it["fiyat"] * 0.01:

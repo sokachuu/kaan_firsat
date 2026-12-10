@@ -87,6 +87,17 @@ akakce_haric_kategoriler:
   - Oyuncak
   - Kadın
 
+# Akakçe'de ürün türü (linkteki kategori adı) bunları içeriyorsa gösterilmez.
+akakce_haric_urun_turleri:
+  - kitap
+  - dergi
+  - plak
+  - bebek
+  - cocuk
+  - kadin
+  - oyuncak
+  - makyaj
+
 # Trendyol ve Hepsiburada'da aranacak kelimeler (gruplara ayrılmış).
 aramalar:
   Teknoloji:
