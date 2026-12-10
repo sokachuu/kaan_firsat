@@ -156,6 +156,7 @@ class Calisma:
                 self.durum.sahip_ata(sid)
                 self.sahip = sid
                 self.yeni_sahip = True
+                self.durum.yedek_iste()
                 log("Bot sahibi kaydedildi.")
                 try:
                     self.tg.komut_menusu(K.MENU)
@@ -208,7 +209,8 @@ class Calisma:
         sonuc = teshis.calistir(self.istemci, self.ayar)
         teshis.kaydet(sonuc, VERI)
         param = teshis.ty_dusuk_fiyat_parametresi(sonuc)
-        self.durum.v["ty_dusuk_param"] = param
+        if param:                       # bulunamazsa önceki çalışan değer korunur
+            self.durum.v["ty_dusuk_param"] = param
         self.durum.v["bilgi"]["teshis_zamani"] = time.time()
         ozet = {k: ("tamam" if v.get("ok") else ("ENGEL" if v.get("engel") else "HATA"))
                 for k, v in sonuc.items() if isinstance(v, dict)}
@@ -454,7 +456,7 @@ class Calisma:
             return []
         adaylar, hata, basarili = [], "", False
         kelimeler = self.sirali_aramalar("trendyol", self.ayar["tarama"]["arama_sayisi"])
-        ek = self.durum.v.get("ty_dusuk_param")
+        ek = self.durum.v.get("ty_dusuk_param") or {"lpd": "30"}
         for kelime in kelimeler:
             if self.sure_doldu():
                 break

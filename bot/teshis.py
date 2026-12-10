@@ -235,22 +235,16 @@ def calistir(istemci, ayar):
 
 
 def ty_dusuk_fiyat_parametresi(teshis):
-    """Teşhis sonucundan Trendyol'un "son 30 günün en düşüğü" filtresinin parametresini seçer."""
+    """Teşhis sonucundan Trendyol'un "son 30 günün en düşüğü" filtresinin parametresini seçer.
+    Filtre işe yarıyorsa sonuç sayısı çok azalır (ör. 82.858 -> 1.914)."""
     f = teshis.get("trendyol_filtre") or {}
     taban = f.get("taban_toplam")
-    beklenen = None
-    for v in (f.get("fasetler") or {}).get("lowestPriceDuration") or []:
-        if str(v[0]) == "30":
-            beklenen = v[2]
-    for d in f.get("denemeler") or []:
-        t = d.get("toplam")
-        if d.get("ad") != "dusuk_fiyat" or not isinstance(t, int) or not isinstance(taban, int):
-            continue
-        if beklenen and abs(t - beklenen) <= max(3, beklenen * 0.1):
-            return d["param"]
-        if 0 < t < taban * 0.8 and not beklenen:
-            return d["param"]
-    return None
+    if not isinstance(taban, int) or taban <= 0:
+        return None
+    adaylar = [d for d in f.get("denemeler") or []
+               if d.get("ad") == "dusuk_fiyat" and isinstance(d.get("toplam"), int) and 0 < d["toplam"] < taban * 0.5]
+    adaylar.sort(key=lambda d: d["toplam"])
+    return adaylar[0]["param"] if adaylar else None
 
 
 def kaydet(teshis, klasor):

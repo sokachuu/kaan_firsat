@@ -237,6 +237,16 @@ def test_hepsiburada_bedenleri_ayni_renk():
     assert durum is True and metin == "2XL" and eslesen[0]["fiyat"] == 520
 
 
+def test_trendyol_filtre_parametresi_secimi():
+    from bot import teshis
+    t = {"trendyol_filtre": {"taban_toplam": 82858, "denemeler": [
+        {"ad": "dusuk_fiyat", "param": {"lowestPriceDuration": "30"}, "toplam": 82858},
+        {"ad": "dusuk_fiyat", "param": {"lpd": "30"}, "toplam": 1914},
+        {"ad": "erkek", "param": {"wg": "2"}, "toplam": 221}]}}
+    assert teshis.ty_dusuk_fiyat_parametresi(t) == {"lpd": "30"}
+    assert teshis.ty_dusuk_fiyat_parametresi({}) is None
+
+
 def test_giyim_mi():
     assert R.giyim_mi("Strong Surf Olta Kamışı 420 cm Olta Takımı") is False
     assert R.giyim_mi("Erkek Kapüşonlu Sweatshirt") is True
