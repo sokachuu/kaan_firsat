@@ -56,6 +56,7 @@ class Durum:
         os.replace(gecici, self.dosya)
 
     def yedek_iste(self):
+        self.klasor.mkdir(parents=True, exist_ok=True)
         (self.klasor / ".yedekle").write_text("1")
 
     # ------------------------------------------------------------ sahip (Telegram sohbeti)
