@@ -128,11 +128,14 @@ class Calisma:
         if not self.tg:
             log("UYARI: TELEGRAM_TOKEN tanımlı değil; mesaj gönderilemeyecek.")
             return
+        if self.sahip is None:
+            self.bot_bilgisi()
         try:
             gelenler = self.tg.guncellemeler(self.durum.v.get("tg_offset"))
         except TelegramHatasi as e:
             log("Telegram güncellemeleri alınamadı:", e)
             return
+        log(f"Telegram: {len(gelenler)} yeni mesaj")
         for g in gelenler:
             self.durum.v["tg_offset"] = g["update_id"] + 1
             m = g.get("message") or {}
@@ -171,6 +174,19 @@ class Calisma:
                 self.belge, self.ayar, self.ayar_hatalari = A.yukle(AYAR_DOSYASI)
                 self.komutla_degisti = True
             self.gonder(cevap)
+
+    def bot_bilgisi(self):
+        """Sahip henüz yokken botun kimliğini ve webhook durumunu kayda yazar (sorun gidermek için)."""
+        try:
+            ben = self.tg.api("getMe") or {}
+            wh = self.tg.api("getWebhookInfo") or {}
+            log(f"Telegram botu: @{ben.get('username')} ({ben.get('first_name')}) | bekleyen mesaj: "
+                f"{wh.get('pending_update_count')} | webhook: {'VAR' if wh.get('url') else 'yok'}")
+            if wh.get("url"):
+                self.tg.api("deleteWebhook")
+                log("Telegram webhook'u kaldırıldı; artık mesajlar okunabilir.")
+        except TelegramHatasi as e:
+            log("Telegram bot bilgisi alınamadı:", e)
 
     # ------------------------------------------------------------ teşhis
     def teshis_gerekli(self):

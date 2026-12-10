@@ -160,6 +160,10 @@ class SahteTelegram:
     def komut_menusu(self, komutlar):
         self.menu = komutlar
 
+    def api(self, yontem, **veri):
+        return {"getMe": {"username": "kaan_firsat_bot", "first_name": "kaan fırsat"},
+                "getWebhookInfo": {"url": "", "pending_update_count": len(self.gelenler)}}.get(yontem, True)
+
 
 # ---------------------------------------------------------------- birim testleri
 def test_sayi_ve_tl():
