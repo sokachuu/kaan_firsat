@@ -20,14 +20,13 @@ on:
 permissions:
   contents: write
 
-concurrency:
-  group: firsat-botu
-  cancel-in-progress: false
-
 jobs:
   tara:
     runs-on: ubuntu-latest
     timeout-minutes: 25
+    concurrency:
+      group: firsat-botu
+      cancel-in-progress: false
     steps:
       - name: Kodu al
         uses: actions/checkout@v4
@@ -107,3 +106,39 @@ jobs:
         with:
           path: veri
           key: durum-${{ github.run_id }}-${{ github.run_attempt }}
+
+  # GitHub'ın kendi zamanlayıcısı (schedule) bazen geç başlar ya da tur atlar.
+  # Bu iş, zamanlayıcı son 45 dakikada çalışmadıysa 25 dakika bekleyip bir sonraki turu kendisi başlatır.
+  # Zamanlayıcı düzgün çalışmaya başlayınca kendiliğinden devre dışı kalır.
+  yedek-zamanlayici:
+    needs: tara
+    if: always() && github.event_name != 'schedule'
+    runs-on: ubuntu-latest
+    timeout-minutes: 35
+    permissions:
+      actions: write
+      contents: read
+    concurrency:
+      group: firsat-botu-yedek-zamanlayici
+      cancel-in-progress: true
+    env:
+      GH_TOKEN: ${{ github.token }}
+    steps:
+      - name: Gerekiyorsa bir sonraki turu başlat
+        run: |
+          son_zamanlayici() {
+            son=$(gh api "repos/${GITHUB_REPOSITORY}/actions/workflows/bot.yml/runs?event=schedule&per_page=1" \
+                  --jq '.workflow_runs[0].created_at // empty' 2>/dev/null)
+            if [ -z "$son" ]; then echo 999999; else echo $(( $(date +%s) - $(date -d "$son" +%s) )); fi
+          }
+          if [ "$(son_zamanlayici)" -lt 2700 ]; then
+            echo "GitHub zamanlayıcısı çalışıyor, yedeğe gerek yok."; exit 0
+          fi
+          echo "Zamanlayıcı son 45 dakikada çalışmadı; 25 dakika sonra bir sonraki tur başlatılacak."
+          sleep 1500
+          if [ "$(son_zamanlayici)" -lt 1500 ]; then
+            echo "Bu arada zamanlayıcı çalıştı, ek tur başlatılmadı."; exit 0
+          fi
+          gh workflow run bot.yml --ref main -R "$GITHUB_REPOSITORY"
+          echo "Sonraki tur başlatıldı."
+
