@@ -173,6 +173,9 @@ def degerlendir(aday, detay, ayar, akakce=None, gecmis=None):
     if toplam > ayar["en_yuksek_fiyat"]:
         s["neden"] = f"fiyat sınırının üstünde ({tl(toplam)})"
         return s
+    if fiyat < ayar.get("en_dusuk_fiyat", 0):
+        s["neden"] = f"çok ucuz ürün ({tl(fiyat)})"
+        return s
 
     puan = d.get("puan") if d.get("puan") is not None else aday.get("puan")
     yorum = d.get("yorum") if d.get("yorum") is not None else aday.get("yorum")

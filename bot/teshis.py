@@ -35,6 +35,27 @@ def _parca(metin, isaret, once=200, sonra=1800):
     return metin[max(0, i - once): i + sonra]
 
 
+def _liste_yollari(veri, sinir=8):
+    """JSON içinde ürün listesine benzeyen dizilerin yollarını bulur (teşhis için)."""
+    bulunan, yigin = [], [((), veri)]
+    while yigin and len(bulunan) < sinir:
+        yol_, x = yigin.pop()
+        if isinstance(x, dict):
+            for k, v in x.items():
+                if isinstance(v, (dict, list)):
+                    yigin.append((yol_ + (str(k),), v))
+        elif isinstance(x, list):
+            sozluk = [e for e in x if isinstance(e, dict)]
+            if len(sozluk) >= 4 and any(k in sozluk[0] for k in ("name", "productName", "title", "sku")):
+                bulunan.append({"yol": "/".join(yol_), "adet": len(x), "anahtarlar": sorted(sozluk[0].keys())[:60],
+                                "ornek": json.dumps(sozluk[0], ensure_ascii=False)[:1500]})
+            else:
+                for i, e in enumerate(x[:30]):
+                    if isinstance(e, (dict, list)):
+                        yigin.append((yol_ + (str(i),), e))
+    return bulunan
+
+
 def _dene(sonuc, ad, fonk):
     t = time.time()
     try:
@@ -137,6 +158,7 @@ def calistir(istemci, ayar):
         d = AK.urun_cozumle(r.text)
         sonuc = {"durum": r.status_code, "url": u["url"], "teklif": len(d["teklifler"]), "gecmis": len(d["gecmis"]),
                  "teklifler": d["teklifler"][:6], "gecmis_ornek": d["gecmis"][:3] + d["gecmis"][-3:],
+                 "ld_teklifler": AK.ld_teklifleri(r.text)[:6],
                  "pl_parca": _parca(r.text, 'id="PL"', 100, 2500),
                  "gecmis_parca": _parca(r.text, "graph_table", 300, 1500)}
         hedef = next((t for t in d["teklifler"] if t["magaza"].lower() in ("trendyol", "hepsiburada") and t["link"]), None)
@@ -163,7 +185,10 @@ def calistir(istemci, ayar):
         isaretler = {k: (k in r.text) for k in ("reduxStore", "application/ld+json", "productCard", "__NEXT_DATA__",
                                                 "VOLTRAN", "voltran", "product-card", "ItemList", "hermes")}
         scriptler = [len(x) for x in re.findall(r"<script[^>]*>(.*?)</script>", r.text, re.S)]
+        redux = HB._redux(r.text)
         return {"durum": r.status_code, "uzunluk": len(r.text), "yontem": yontem, "urun": len(urunler),
+                "redux_ust": sorted(redux.keys())[:40] if isinstance(redux, dict) else None,
+                "redux_listeler": _liste_yollari(redux) if redux else None,
                 "ornek": urunler[:2], "isaretler": isaretler, "buyuk_scriptler": sorted(scriptler)[-6:],
                 "urun_parca": _parca(r.text, '"products"', 100, 1500) or _parca(r.text, "-p-HB", 600, 900)}
     _dene(s, "hepsiburada_arama", hb_arama)
@@ -181,11 +206,30 @@ def calistir(istemci, ayar):
             return {"atlandi": "denenecek Hepsiburada ürünü bulunamadı"}
         r = istemci.get(url, basliklar=HB.BASLIK, zaman_asimi=35)
         d = HB.sayfa_cozumle(r.text)
+        urun = (HB._redux(r.text) or {}).get("productState", {}).get("product", {})
         return {"durum": r.status_code, "url": str(r.url), "uzunluk": len(r.text), "redux": "reduxStore" in r.text,
+                "urun_anahtarlari": sorted(urun.keys())[:120] if isinstance(urun, dict) else None,
+                "varyant_ornek": json.dumps({k: urun.get(k) for k in ("variantList", "variants", "allVariants",
+                                                                       "properties", "variantListing") if urun.get(k)},
+                                            ensure_ascii=False)[:2000] if isinstance(urun, dict) else None,
                 "cozuldu": bool(d), "detay": {k: v for k, v in (d or {}).items() if k != "bedenler"},
                 "bedenler": (d or {}).get("bedenler"),
                 "redux_parca": _parca(r.text, 'id="reduxStore"', 50, 1200)}
     _dene(s, "hepsiburada_sayfa", hb_sayfa)
+
+    def hb_giyim():
+        urunler, yontem = HB.ara(istemci, "erkek sweatshirt")
+        if not urunler:
+            return {"atlandi": f"arama sonucu yok ({yontem})"}
+        r = istemci.get(urunler[0]["url"], basliklar=HB.BASLIK, zaman_asimi=35)
+        urun = (HB._redux(r.text) or {}).get("productState", {}).get("product", {})
+        d = HB.sayfa_cozumle(r.text)
+        return {"url": urunler[0]["url"], "arama_urun": len(urunler), "bedenler": (d or {}).get("bedenler"),
+                "varyant_alanlari": {k: json.dumps(v, ensure_ascii=False)[:1500] for k, v in urun.items()
+                                     if isinstance(v, (list, dict)) and ("variant" in k.lower() or "propert" in k.lower()
+                                                                         or "size" in k.lower() or "beden" in k.lower())}
+                if isinstance(urun, dict) else None}
+    _dene(s, "hepsiburada_giyim", hb_giyim)
 
     return s
 

@@ -33,7 +33,8 @@ def _mutlak(url):
 
 # ---------------------------------------------------------------- arama
 def ara(istemci, kelime, sayfa=1, siralama="coksatan"):
-    url = f"{SITE}/ara?q={quote_plus(kelime)}&siralama={siralama}" + (f"&sayfa={sayfa}" if sayfa > 1 else "")
+    url = f"{SITE}/ara?q={quote_plus(kelime)}" + (f"&siralama={siralama}" if siralama else "") + \
+        (f"&sayfa={sayfa}" if sayfa > 1 else "")
     r = istemci.get(url, basliklar=BASLIK, zaman_asimi=30)
     return arama_cozumle(r.text)
 
@@ -121,18 +122,36 @@ def _gomulu_json(html):
 
 
 def _kartlar(html):
+    """Her ürün kartını (<article ...productCard...>) ayrı ayrı okur."""
     sonuc, gorulen = [], set()
-    for m in re.finditer(r'<a[^>]+href="([^"]*-(?:p|pm)-[A-Za-z0-9]{6,}[^"]*)"[^>]*>(.*?)</a>', html or "", re.S):
-        href, govde = m.group(1), m.group(2)
-        bolum = html[m.start(): m.start() + 4000]
-        ad = re.search(r'title="([^"]{8,})"', m.group(0)) or re.search(r'data-test-id="product-card-name"[^>]*>(.*?)<', bolum, re.S)
-        fiyat = re.search(r'data-test-id="price-current-price"[^>]*>(.*?)</', bolum, re.S) or \
-            re.search(r"(\d{1,3}(?:\.\d{3})*,\d{2})\s*TL", bolum)
-        u = _urun(ad.group(1) if ad else temizle(govde), href, sayi(temizle(fiyat.group(1))) if fiyat else None)
+    for blok in re.findall(r'<article[^>]*class="[^"]*productCard[^"]*"[^>]*>(.*?)</article>', html or "", re.S):
+        a = re.search(r'<a[^>]*title="([^"]+)"[^>]*href="([^"]+)"', blok) or \
+            re.search(r'<a[^>]*href="([^"]+)"[^>]*title="([^"]+)"', blok)
+        if not a:
+            continue
+        ad, href = (a.group(1), a.group(2)) if "title=" in a.group(0).split("href=")[0] else (a.group(2), a.group(1))
+        fiyatlar = [sayi(x) for x in re.findall(r"(\d{1,3}(?:\.\d{3})*,\d{2})\s*(?:<[^>]+>\s*)*TL", blok)]
+        fiyatlar = [f for f in fiyatlar if f]
+        img = re.search(r'<img[^>]*src="(https://productimages\.hepsiburada\.net/[^"]+)"', blok)
+        u = _urun(_html_coz(ad), href, min(fiyatlar) if fiyatlar else None,
+                  liste=max(fiyatlar) if fiyatlar else None, resim=img.group(1) if img else None)
         if u and u["anahtar"] not in gorulen:
             gorulen.add(u["anahtar"])
             sonuc.append(u)
     return sonuc
+
+
+def _html_coz(metin):
+    import html as _h
+    return _h.unescape(metin or "")
+
+
+def _resim_bul(veri, html):
+    for _, x in derin_bul(veri, ("link", "url", "imageUrl", "image", "src")):
+        if isinstance(x, str) and "productimages.hepsiburada.net" in x:
+            return x.replace("{size}", "1500")
+    m = re.search(r'https://productimages\.hepsiburada\.net/[^"\'\s]+?\.(?:jpg|jpeg|png|webp)', html or "")
+    return m.group(0) if m else None
 
 
 # ---------------------------------------------------------------- ürün sayfası
@@ -217,13 +236,9 @@ def sayfa_cozumle(html):
             "bedenler": _bedenler(urun),
         })
         eski = [e for e in eski if e]
-        if eski and d["fiyat"]:
-            d["liste_fiyat"] = max(eski + [d["fiyat"]])
-        img = ilk_deger(urun, "images", "imageUrl")
-        if isinstance(img, list) and img:
-            img = img[0].get("link") if isinstance(img[0], dict) else img[0]
-        if isinstance(img, str):
-            d["resim"] = img.replace("{size}", "800")
+        if d["fiyat"]:
+            d["liste_fiyat"] = max(eski + fiyatlar + [d["fiyat"]])
+        d["resim"] = _resim_bul(urun, html)
         d["puan"] = sayi(ilk_deger(urun, "ratingStar", "averageRating", "rating"))
         d["yorum"] = sayi(ilk_deger(urun, "reviewCount", "totalReviewCount", "ratingCount", "commentCount"))
     for n in ld_json_nesneleri(html):

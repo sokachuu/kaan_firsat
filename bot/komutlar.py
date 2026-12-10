@@ -9,6 +9,7 @@ MENU = [
     ("ayarlar", "Şu anki ayarlar"),
     ("durum", "Botun son durumu"),
     ("fiyat", "Fiyat sınırı, örn: /fiyat 1500"),
+    ("minfiyat", "En düşük fiyat, örn: /minfiyat 100"),
     ("indirim", "En az indirim yüzdesi, örn: /indirim 40"),
     ("gecmis", "Kaç ayın en düşüğü, örn: /gecmis 6"),
     ("puan", "En az ürün puanı, örn: /puan 4.3"),
@@ -29,6 +30,7 @@ YARDIM = """<b>Komutlar</b>
 /ayarlar – şu anki kurallar
 /durum – botun son durumu
 /fiyat 1500 – fiyat sınırı (TL, kargo dahil)
+/minfiyat 100 – bundan ucuz ürünleri gösterme
 /indirim 40 – en az indirim yüzdesi
 /gecmis 6 – fiyat son kaç ayın en düşüğü olsun
 /tolerans 5 – en düşükten en fazla yüzde kaç yukarıda olabilir
@@ -51,6 +53,7 @@ Komutlara genelde yarım saat içinde, bir sonraki taramada cevap veririm."""
 
 _SAYISAL = {
     "fiyat": ("en_yuksek_fiyat", "Fiyat sınırı", lambda v: tl(v)),
+    "minfiyat": ("en_dusuk_fiyat", "En düşük fiyat", lambda v: tl(v)),
     "indirim": ("en_az_indirim", "En az indirim", lambda v: f"%{int(v)}"),
     "gecmis": ("gecmis_ay", "Fiyat geçmişi", lambda v: f"son {int(v)} ay"),
     "tolerans": ("tolerans", "Tolerans", lambda v: f"%{int(v)}"),
@@ -132,7 +135,7 @@ def isle(komut, arguman, belge, ayar, durum):
         deger = _sayi_oku(arguman)
         if deger is None:
             return f"{ad}: {bicim(ayar[anahtar])}\nDeğiştirmek için örn: /{komut} {_ornek(komut)}", False
-        aday, hatalar = A.dogrula({anahtar: deger})
+        aday, hatalar = A.dogrula({**ayar, anahtar: deger})
         if hatalar:
             return "⚠️ " + hatalar[0], False
         yeni = aday[anahtar]
@@ -216,7 +219,7 @@ def isle(komut, arguman, belge, ayar, durum):
 
 
 def _ornek(komut):
-    return {"fiyat": "1500", "indirim": "40", "gecmis": "6", "tolerans": "5", "puan": "4.3", "yorum": "100",
+    return {"fiyat": "1500", "minfiyat": "100", "indirim": "40", "gecmis": "6", "tolerans": "5", "puan": "4.3", "yorum": "100",
             "satici": "9", "kargo": "60", "limit": "10"}.get(komut, "")
 
 

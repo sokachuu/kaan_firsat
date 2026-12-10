@@ -8,7 +8,7 @@ import json
 import re
 from urllib.parse import quote_plus, urljoin, urlparse
 
-from .ortak import ld_json_nesneleri, sade, sayi, tarih_coz, temizle, yol
+from .ortak import derin_bul, ld_json_nesneleri, sade, sayi, tarih_coz, temizle, yol
 
 SITE = "https://www.akakce.com"
 LISTE = SITE + "/son-alti-ayin-en-ucuz-fiyatli-urunleri/"
@@ -136,6 +136,7 @@ def teklifleri_cozumle(html):
         stok = temizle(_span(li, r"stock_v\d"))
         teklifler.append({
             "magaza": magaza or "Mağaza",
+            "baslik": temizle(_span(li, r"pn_v\d")),
             "satici": satici_metni,
             "fiyat": fiyat,
             "kargo_bedava": "ücretsiz" in kargo.lower() or "bedava" in kargo.lower(),
@@ -165,8 +166,42 @@ def gecmisi_cozumle(html):
     return satirlar
 
 
+def ld_teklifleri(html):
+    """Sayfanın schema.org bilgisindeki teklifler: [{'fiyat', 'link', 'satici'}]."""
+    sonuc = []
+    for n in ld_json_nesneleri(html):
+        for _, o in derin_bul(n, ("offers",)):
+            for x in (o if isinstance(o, list) else [o]):
+                if not isinstance(x, dict):
+                    continue
+                if isinstance(x.get("offers"), list):
+                    continue
+                fiyat = sayi(x.get("price") or x.get("lowPrice"))
+                if fiyat and x.get("url"):
+                    sonuc.append({"fiyat": fiyat, "link": _mutlak(x["url"]),
+                                  "satici": temizle(yol(x, "seller", "name") or "")})
+    return sonuc
+
+
+def _linkleri_eslestir(teklifler, ld):
+    kullanilan = set()
+    for t in teklifler:
+        if t["link"]:
+            continue
+        adaylar = [(i, x) for i, x in enumerate(ld) if i not in kullanilan and abs(x["fiyat"] - t["fiyat"]) < 1]
+        if len(adaylar) > 1:
+            ayni = [(i, x) for i, x in adaylar if sade(t["magaza"]) and sade(t["magaza"]) in sade(x["satici"] + " " + x["link"])]
+            adaylar = ayni or adaylar
+        if adaylar:
+            i, x = adaylar[0]
+            kullanilan.add(i)
+            t["link"] = x["link"]
+
+
 def urun_cozumle(html):
-    d = {"teklifler": teklifleri_cozumle(html), "gecmis": gecmisi_cozumle(html),
+    teklifler = teklifleri_cozumle(html)
+    _linkleri_eslestir(teklifler, ld_teklifleri(html))
+    d = {"teklifler": teklifler, "gecmis": gecmisi_cozumle(html),
          "ad": "", "resim": None, "puan": None, "yorum": None}
     h1 = re.search(r"<h1[^>]*>(.*?)</h1>", html or "", re.S)
     if h1:

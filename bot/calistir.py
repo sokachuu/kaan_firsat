@@ -261,7 +261,7 @@ class Calisma:
 
     def akakce_on_kontrol(self, it):
         a = self.ayar
-        if not it.get("fiyat") or it["fiyat"] > a["en_yuksek_fiyat"]:
+        if not it.get("fiyat") or it["fiyat"] > a["en_yuksek_fiyat"] or it["fiyat"] < a["en_dusuk_fiyat"]:
             return None
         if it.get("indirim", 0) < max(8, a["en_az_indirim"] * 0.5):
             return None
@@ -274,7 +274,7 @@ class Calisma:
             if kayit.get("s") == "gecti" and kayit.get("a") and \
                     self.durum.daha_once_gonderildi(kayit["a"], kayit.get("sp") or it["fiyat"], self.bugun):
                 return None
-        return {"tur": "akakce", "oncelik": it["indirim"] + 10, "veri": it}
+        return {"tur": "akakce", "oncelik": it["indirim"] + (5 if it.get("teklif_sayisi", 1) >= 3 else 0), "veri": it}
 
     def akakce_dogrula(self, it):
         a = self.ayar
@@ -294,7 +294,14 @@ class Calisma:
             self.durum.v["akakce"][it["no"]] = kayit
             self.red["mağaza fiyatı piyasadan yüksek"] += 1
             return None
-        link = AK.magaza_linki(self.istemci, t["link"])
+        link = None
+        if t["link"]:
+            try:
+                link = AK.magaza_linki(self.istemci, t["link"])
+            except (Engel, AgHatasi) as e:
+                log("Akakçe yönlendirmesi açılamadı:", e)
+        if not link:
+            link = self.magazada_bul(t["magaza"], t.get("baslik") or d.get("ad") or it["ad"], t["fiyat"])
         if not link:
             kayit["s"] = "red: mağaza linki alınamadı"
             self.durum.v["akakce"][it["no"]] = kayit
@@ -326,6 +333,26 @@ class Calisma:
         kayit.update({"s": "gecti" if sonuc["gecti"] else "red: " + sonuc["neden"], "a": anahtar, "sp": aday["fiyat"]})
         self.durum.v["akakce"][it["no"]] = kayit
         return aday, sonuc
+
+    def magazada_bul(self, magaza, baslik, fiyat):
+        """Akakçe'deki teklifi mağazanın kendi aramasında ad ve fiyatla bulup linkini döner."""
+        sorgu = " ".join(sade(baslik).split()[:8])
+        if not sorgu:
+            return None
+        try:
+            if sade(magaza) == "trendyol":
+                urunler, _ = TY.ara(self.istemci, sorgu, siralama="SCORE", en_yuksek=fiyat * 1.3)
+            elif sade(magaza) == "hepsiburada":
+                urunler, _ = HB.ara(self.istemci, sorgu, siralama="")
+            else:
+                return None
+        except (Engel, AgHatasi, ValueError) as e:
+            log("mağazada arama yapılamadı:", e)
+            return None
+        uygun = [u for u in urunler if abs(u["fiyat"] - fiyat) <= max(1.0, fiyat * 0.015)
+                 and AK.eslesme_puani(baslik, u["ad"]) >= 0.5]
+        uygun.sort(key=lambda u: -AK.eslesme_puani(baslik, u["ad"]))
+        return uygun[0]["url"] if uygun else None
 
     def akakce_eslestir(self, ad, marka, fiyat):
         """Trendyol/Hepsiburada ürününü Akakçe'de bulup 6 aylık geçmişini ve piyasa fiyatlarını getirir."""
@@ -374,7 +401,7 @@ class Calisma:
         if u.get("tukendi"):
             return
         kargo = 0 if u.get("kargo_bedava") else a["kargo_tahmini"]
-        if u["fiyat"] + kargo > a["en_yuksek_fiyat"]:
+        if u["fiyat"] + kargo > a["en_yuksek_fiyat"] or u["fiyat"] < a["en_dusuk_fiyat"]:
             return
         if R.on_suzgec(u["ad"], a):
             return
@@ -403,13 +430,14 @@ class Calisma:
         for kelime in kelimeler:
             if self.sure_doldu():
                 break
+            cins = {"wg": "2"} if "erkek" in sade(kelime).split() else {}
             try:
-                urunler, _ = TY.ara(self.istemci, kelime, en_yuksek=self.ayar["en_yuksek_fiyat"] * 1.6)
+                urunler, _ = TY.ara(self.istemci, kelime, en_yuksek=self.ayar["en_yuksek_fiyat"] * 1.6, ek=cins)
                 basarili = True
                 for u in urunler:
                     self.liste_urunu_isle(u, adaylar)
                 if ek:
-                    urunler, _ = TY.ara(self.istemci, kelime, en_yuksek=self.ayar["en_yuksek_fiyat"], ek=ek)
+                    urunler, _ = TY.ara(self.istemci, kelime, en_yuksek=self.ayar["en_yuksek_fiyat"], ek={**ek, **cins})
                     for u in urunler:
                         self.liste_urunu_isle(u, adaylar)
             except Engel as e:
@@ -467,7 +495,15 @@ class Calisma:
     def dogrula(self, adaylar):
         self.dogrulama_hakki = self.ayar["tarama"]["dogrulama_sayisi"]
         gorulen = set()
+        kuyruklar = {}
         for aday in sorted(adaylar, key=lambda x: -x["oncelik"]):
+            kuyruklar.setdefault(aday["tur"], []).append(aday)
+        sirali = []
+        while any(kuyruklar.values()):
+            for tur in ("akakce", "trendyol", "hepsiburada"):
+                if kuyruklar.get(tur):
+                    sirali.append(kuyruklar[tur].pop(0))
+        for aday in sirali:
             if self.dogrulama_hakki <= 0 or self.sure_doldu():
                 break
             v = aday["veri"]

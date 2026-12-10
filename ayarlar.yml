@@ -8,6 +8,9 @@
 # Bundan pahalı ürünler gösterilmez (TL, kargo dahil).
 en_yuksek_fiyat: 2000
 
+# Bundan ucuz ürünler gösterilmez (önemsiz küçük ürünleri elemek için).
+en_dusuk_fiyat: 100
+
 # Ürün normal fiyatına göre en az yüzde kaç ucuz olmalı.
 en_az_indirim: 30
 
@@ -143,4 +146,4 @@ kadin_cocuk_urunlerini_gizle: true
 tarama:
   arama_sayisi: 6         # her turda kaç arama kelimesi (sırayla döner)
   akakce_sayfa: 6         # her turda Akakçe listesinden kaç sayfa
-  dogrulama_sayisi: 12    # her turda en fazla kaç ürün sayfası açılsın
+  dogrulama_sayisi: 16    # her turda en fazla kaç ürün sayfası açılsın

@@ -10,6 +10,7 @@ from .ortak import binlik, ondalik, sade, tl
 
 VARSAYILAN = {
     "en_yuksek_fiyat": 2000,
+    "en_dusuk_fiyat": 100,
     "en_az_indirim": 30,
     "gecmis_ay": 6,
     "tolerans": 5,
@@ -34,12 +35,13 @@ VARSAYILAN = {
     "yasakli_kelimeler": ["makyaj", "ruj", "oje", "rimel", "maskara", "fondöten", "allık", "eyeliner",
                           "kapatıcı", "epilasyon", "ağda", "sütyen", "bebek bezi", "emzik", "biberon"],
     "kadin_cocuk_urunlerini_gizle": True,
-    "tarama": {"arama_sayisi": 6, "akakce_sayfa": 6, "dogrulama_sayisi": 12},
+    "tarama": {"arama_sayisi": 6, "akakce_sayfa": 6, "dogrulama_sayisi": 16},
 }
 
 # (anahtar, tür, en az, en çok)
 SAYILAR = [
     ("en_yuksek_fiyat", float, 50, 1_000_000),
+    ("en_dusuk_fiyat", float, 0, 100_000),
     ("en_az_indirim", float, 0, 95),
     ("gecmis_ay", int, 1, 12),
     ("tolerans", float, 0, 50),
@@ -127,6 +129,9 @@ def dogrula(ham):
             ayar[anahtar] = v
         except (TypeError, ValueError):
             hatalar.append(f"{anahtar}: '{ham[anahtar]}' geçersiz ({alt}–{ust} arası olmalı)")
+    if ayar["en_dusuk_fiyat"] >= ayar["en_yuksek_fiyat"]:
+        hatalar.append("en_dusuk_fiyat, en_yuksek_fiyat'tan küçük olmalı")
+        ayar["en_dusuk_fiyat"] = 0
     for anahtar in MANTIKSAL:
         if anahtar in ham:
             try:
@@ -265,7 +270,7 @@ def aramaya_ekle(belge, kelime, grup="Eklediklerim"):
 def ozet(ayar):
     b = ayar["bedenler"]
     satirlar = [
-        f"• Fiyat sınırı: <b>{tl(ayar['en_yuksek_fiyat'])}</b> (kargo dahil)",
+        f"• Fiyat aralığı: <b>{tl(ayar['en_dusuk_fiyat'])} – {tl(ayar['en_yuksek_fiyat'])}</b> (kargo dahil)",
         f"• En az indirim: <b>%{int(ayar['en_az_indirim'])}</b>",
         f"• Son <b>{ayar['gecmis_ay']} ayın</b> en düşük fiyatı (en fazla %{int(ayar['tolerans'])} üstü)",
         f"• En az <b>{ondalik(ayar['en_az_puan'])}</b> puan ve <b>{binlik(ayar['en_az_yorum'])}</b> değerlendirme",
