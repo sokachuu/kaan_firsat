@@ -1,0 +1,245 @@
+"""Hepsiburada: arama sayfası ve ürün sayfası.
+
+Ürün sayfasındaki veriler <script id="reduxStore"> içindeki JSON'dan, yoksa sayfanın
+schema.org (ld+json) bilgilerinden okunur. Arama sayfasının yapısı sık değiştiği için
+birkaç yöntem sırayla denenir.
+"""
+import json
+import re
+from urllib.parse import quote_plus, urljoin
+
+from .ortak import derin_bul, ilk_deger, ld_json_nesneleri, sayi, script_icerikleri, temizle, yol
+
+SITE = "https://www.hepsiburada.com"
+BASLIK = {
+    "accept": "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
+    "accept-language": "tr-TR,tr;q=0.9,en;q=0.8",
+    "referer": SITE + "/",
+    "upgrade-insecure-requests": "1",
+}
+_URUN_LINKI = re.compile(r"-(?:p|pm)-([A-Za-z0-9]{6,})")
+_BEDEN = re.compile(r"^(?:X{0,3}S|M|X{0,4}L|\d{1,2}XL|\d{2}(?:[./,]\d|\s?1/3|\s?2/3)?|W?\d{2}(?:/\d{2})?|STD|TEK EBAT)$", re.I)
+
+
+def urun_kodu(url):
+    m = _URUN_LINKI.search(url or "")
+    return m.group(1).upper() if m else None
+
+
+def _mutlak(url):
+    url = (url or "").replace("&amp;", "&").strip()
+    return urljoin(SITE, url) if url else ""
+
+
+# ---------------------------------------------------------------- arama
+def ara(istemci, kelime, sayfa=1, siralama="coksatan"):
+    url = f"{SITE}/ara?q={quote_plus(kelime)}&siralama={siralama}" + (f"&sayfa={sayfa}" if sayfa > 1 else "")
+    r = istemci.get(url, basliklar=BASLIK, zaman_asimi=30)
+    return arama_cozumle(r.text)
+
+
+def arama_cozumle(html):
+    """-> (ürünler, yöntem). Yöntem teşhis için hangi okuma yolunun işe yaradığını söyler."""
+    urunler = _ld_json_listesi(html)
+    if urunler:
+        return urunler, "ld+json"
+    urunler = _gomulu_json(html)
+    if urunler:
+        return urunler, "gömülü json"
+    urunler = _kartlar(html)
+    return urunler, ("kart" if urunler else "bulunamadı")
+
+
+def _urun(ad, url, fiyat, liste=None, puan=None, yorum=None, resim=None, marka=""):
+    kod = urun_kodu(url)
+    if not (ad and url and fiyat and kod):
+        return None
+    return {"kaynak": "hepsiburada", "anahtar": f"hb:{kod}", "no": kod, "ad": temizle(ad), "marka": temizle(marka),
+            "url": _mutlak(url).split("?")[0], "resim": resim, "fiyat": round(fiyat, 2),
+            "liste_fiyat": round(max(x for x in (liste, fiyat) if x), 2),
+            "puan": puan, "yorum": int(yorum) if yorum else None, "kargo_bedava": None,
+            "dusuk_gun": None, "dusuk_fiyat": None, "dusuk_yuzde": None}
+
+
+def _ld_json_listesi(html):
+    sonuc = []
+    for n in ld_json_nesneleri(html):
+        if str(n.get("@type", "")).lower() != "itemlist":
+            continue
+        for el in n.get("itemListElement") or []:
+            it = el.get("item") if isinstance(el, dict) and isinstance(el.get("item"), dict) else el
+            if not isinstance(it, dict):
+                continue
+            img = it.get("image")
+            u = _urun(it.get("name"), it.get("url") or (el.get("url") if isinstance(el, dict) else None),
+                      sayi(ilk_deger(it.get("offers"), "price", "lowPrice")),
+                      puan=sayi(yol(it, "aggregateRating", "ratingValue")),
+                      yorum=sayi(yol(it, "aggregateRating", "reviewCount") or yol(it, "aggregateRating", "ratingCount")),
+                      resim=img[0] if isinstance(img, list) and img else img,
+                      marka=yol(it, "brand", "name") or "")
+            if u:
+                sonuc.append(u)
+    return sonuc
+
+
+def _json_adaylari(html):
+    for govde in script_icerikleri(html):
+        govde = govde.strip()
+        if not govde or len(govde) < 200:
+            continue
+        bas = govde.find("{")
+        if bas < 0 or bas > 400:
+            continue
+        try:
+            yield json.JSONDecoder().raw_decode(govde, bas)[0]
+        except ValueError:
+            continue
+
+
+def _gomulu_json(html):
+    sonuc, gorulen = [], set()
+    for veri in _json_adaylari(html):
+        for _, liste in derin_bul(veri, ("products", "productList", "items", "listings")):
+            if not isinstance(liste, list):
+                continue
+            for p in liste:
+                if not isinstance(p, dict):
+                    continue
+                ad = p.get("name") or p.get("productName") or yol(p, "variantList", 0, "name")
+                url = p.get("url") or p.get("productUrl") or yol(p, "variantList", 0, "url")
+                fiyatlar = [sayi(v) for _, v in derin_bul(p, ("finalPrice", "price", "value", "currentPrice"))
+                            if isinstance(v, (int, float, str))]
+                fiyatlar = [f for f in fiyatlar if f and f > 0]
+                u = _urun(ad, url, min(fiyatlar) if fiyatlar else None,
+                          puan=sayi(ilk_deger(p, "ratingStar", "averageRating", "rating")),
+                          yorum=sayi(ilk_deger(p, "reviewCount", "totalReviewCount", "commentCount")),
+                          resim=ilk_deger(p, "imageUrl", "image"), marka=ilk_deger(p, "brand", "brandName") or "")
+                if u and u["anahtar"] not in gorulen:
+                    gorulen.add(u["anahtar"])
+                    sonuc.append(u)
+    return sonuc
+
+
+def _kartlar(html):
+    sonuc, gorulen = [], set()
+    for m in re.finditer(r'<a[^>]+href="([^"]*-(?:p|pm)-[A-Za-z0-9]{6,}[^"]*)"[^>]*>(.*?)</a>', html or "", re.S):
+        href, govde = m.group(1), m.group(2)
+        bolum = html[m.start(): m.start() + 4000]
+        ad = re.search(r'title="([^"]{8,})"', m.group(0)) or re.search(r'data-test-id="product-card-name"[^>]*>(.*?)<', bolum, re.S)
+        fiyat = re.search(r'data-test-id="price-current-price"[^>]*>(.*?)</', bolum, re.S) or \
+            re.search(r"(\d{1,3}(?:\.\d{3})*,\d{2})\s*TL", bolum)
+        u = _urun(ad.group(1) if ad else temizle(govde), href, sayi(temizle(fiyat.group(1))) if fiyat else None)
+        if u and u["anahtar"] not in gorulen:
+            gorulen.add(u["anahtar"])
+            sonuc.append(u)
+    return sonuc
+
+
+# ---------------------------------------------------------------- ürün sayfası
+def urun_sayfasi(istemci, url):
+    r = istemci.get(url, basliklar=BASLIK, zaman_asimi=35)
+    d = sayfa_cozumle(r.text)
+    if d:
+        d["url"] = str(r.url).split("#")[0]
+    return d
+
+
+def _redux(html):
+    for govde in script_icerikleri(html, kimlik="reduxStore"):
+        try:
+            return json.loads(govde.strip())
+        except ValueError:
+            continue
+    return None
+
+
+def _bedenler(urun):
+    """Ürün verisindeki beden/numara seçeneklerini ve stok durumunu bulur."""
+    bulunan = {}
+    for _, liste in derin_bul(urun, ("variantList", "variants", "allVariants", "variantListing", "properties")):
+        if not isinstance(liste, list):
+            continue
+        for v in liste:
+            if not isinstance(v, dict):
+                continue
+            deger = None
+            for k in ("value", "variantValue", "displayValue", "name", "sizeName"):
+                x = v.get(k)
+                if isinstance(x, str) and _BEDEN.match(x.strip()):
+                    deger = x.strip()
+                    break
+            if deger is None:
+                for _, x in derin_bul(v, ("value", "displayValue")):
+                    if isinstance(x, str) and _BEDEN.match(x.strip()):
+                        deger = x.strip()
+                        break
+            if deger is None:
+                continue
+            stok = None
+            for k in ("isInStock", "inStock", "isAvailable", "available", "hasStock"):
+                if isinstance(v.get(k), bool):
+                    stok = v[k]
+                    break
+            if stok is None:
+                s = ilk_deger(v, "isInStock", "inStock", "stockQuantity", "stock")
+                stok = bool(s) if s is not None else True
+            bulunan[deger] = bulunan.get(deger, False) or stok
+    return [{"deger": k, "stok": v, "fiyat": None} for k, v in bulunan.items()]
+
+
+def _stok(urun):
+    st = urun.get("isInStock")
+    if st is None:
+        st = yol(urun, "stockInformation", "isInStock")
+    return True if st is None else bool(st)
+
+
+def sayfa_cozumle(html):
+    redux = _redux(html)
+    urun = yol(redux, "productState", "product") if isinstance(redux, dict) else None
+    d = {"ad": "", "marka": "", "fiyat": None, "liste_fiyat": None, "puan": None, "yorum": None, "satici": "",
+         "satici_puani": None, "kargo_bedava": None, "stokta": True, "cinsiyet": "", "kategori": "",
+         "bedenler": [], "resim": None, "kupon_fiyat": None, "beden_adi": "", "beden_tipi": ""}
+    if isinstance(urun, dict):
+        fiyatlar = [sayi(p.get("value")) for p in urun.get("prices") or [] if isinstance(p, dict)]
+        fiyatlar = [f for f in fiyatlar if f and f > 0]
+        eski = [sayi(p.get("value")) for p in urun.get("originalPrices") or urun.get("oldPrices") or []
+                if isinstance(p, dict)]
+        d.update({
+            "ad": temizle(urun.get("name")),
+            "marka": temizle(urun.get("brand") if isinstance(urun.get("brand"), str) else yol(urun, "brand", "name")),
+            "fiyat": min(fiyatlar) if fiyatlar else None,
+            "satici": temizle(urun.get("merchantName")),
+            "satici_puani": sayi(yol(urun, "merchant", "lifetimeRating") or yol(urun, "merchant", "rating")),
+            "kargo_bedava": bool(yol(urun, "shipmentInformation", "freeShipping")),
+            "stokta": _stok(urun),
+            "kategori": temizle(ilk_deger(urun, "categoryPath", "categoryName", "mainCategoryName") or ""),
+            "bedenler": _bedenler(urun),
+        })
+        eski = [e for e in eski if e]
+        if eski and d["fiyat"]:
+            d["liste_fiyat"] = max(eski + [d["fiyat"]])
+        img = ilk_deger(urun, "images", "imageUrl")
+        if isinstance(img, list) and img:
+            img = img[0].get("link") if isinstance(img[0], dict) else img[0]
+        if isinstance(img, str):
+            d["resim"] = img.replace("{size}", "800")
+        d["puan"] = sayi(ilk_deger(urun, "ratingStar", "averageRating", "rating"))
+        d["yorum"] = sayi(ilk_deger(urun, "reviewCount", "totalReviewCount", "ratingCount", "commentCount"))
+    for n in ld_json_nesneleri(html):
+        if str(n.get("@type", "")).lower() not in ("product", "productgroup"):
+            continue
+        d["ad"] = d["ad"] or temizle(n.get("name"))
+        d["marka"] = d["marka"] or temizle(yol(n, "brand", "name") or "")
+        d["fiyat"] = d["fiyat"] or sayi(ilk_deger(n.get("offers"), "price", "lowPrice"))
+        r = n.get("aggregateRating") if isinstance(n.get("aggregateRating"), dict) else {}
+        if r.get("ratingValue") is not None:
+            d["puan"] = sayi(r.get("ratingValue"))
+            d["yorum"] = sayi(r.get("reviewCount") or r.get("ratingCount")) or d["yorum"]
+        img = n.get("image")
+        d["resim"] = d["resim"] or (img[0] if isinstance(img, list) and img else img)
+    if d["puan"] is not None and not 0 <= d["puan"] <= 5:
+        d["puan"] = None
+    d["yorum"] = int(d["yorum"]) if d["yorum"] else None
+    d["liste_fiyat"] = d["liste_fiyat"] or d["fiyat"]
+    return d if d["fiyat"] else None

@@ -1,0 +1,146 @@
+# =====================================================================
+#  FIRSAT BOTU AYARLARI
+#  Bu dosyayı GitHub'da kalem simgesine basıp düzenleyebilir ya da
+#  Telegram'dan komutla değiştirebilirsin (komutlar için bota /yardim yaz).
+#  Değişiklikler bir sonraki taramada (genelde yarım saat içinde) uygulanır.
+# =====================================================================
+
+# Bundan pahalı ürünler gösterilmez (TL, kargo dahil).
+en_yuksek_fiyat: 2000
+
+# Ürün normal fiyatına göre en az yüzde kaç ucuz olmalı.
+en_az_indirim: 30
+
+# Fiyat son kaç ayın en düşüğü olmalı.
+gecmis_ay: 6
+
+# Fiyat o dönemin en düşüğünden en fazla yüzde kaç yukarıda olabilir.
+tolerans: 5
+
+# Bir ürünün 6 aylık geçmişi bulunamazsa, eldeki en uzun geçmişe
+# (en az 30 gün) göre karar verilsin mi? Mesajda bu durum yazar.
+erken_donem: true
+
+# Ürün puanı (5 üzerinden) ve en az değerlendirme sayısı.
+en_az_puan: 4.2
+en_az_yorum: 50
+
+# Satıcı puanı (10 üzerinden) en az.
+en_az_satici_puani: 8.5
+
+# Kargo bedava değilse fiyata eklenecek tahmini kargo ücreti (TL).
+kargo_tahmini: 60
+
+# Günde en fazla kaç fırsat gönderilsin.
+gunluk_limit: 15
+
+# Bu saatlerde bildirim sessiz gelir (mesaj gelir, telefon ses çıkarmaz).
+# Kapatmak için tırnakların arasını boş bırak: ""
+sessiz_saatler: "00:00-08:00"
+
+# true yaparsan bot fırsat göndermeyi durdurur (Telegram'dan /duraklat ve /devam).
+duraklat: false
+
+# Alışveriş yapacağın mağazalar (Akakçe'deki adlarıyla).
+magazalar:
+  - Trendyol
+  - Hepsiburada
+
+# Bot nerelere baksın.
+kaynaklar:
+  akakce_6_ay: true        # Akakçe'nin "son 6 ayın en ucuz ürünleri" listesi
+  trendyol_arama: true     # Trendyol'da aşağıdaki kelimelerle arama
+  hepsiburada_arama: true  # Hepsiburada'da aşağıdaki kelimelerle arama
+
+# Bedenlerin. Giyim ve ayakkabıda bu bedenler stokta değilse haber gelmez.
+bedenler:
+  ust: [XL]               # tişört, sweatshirt, mont, gömlek
+  ust_oversize: [L, XL]   # "oversize" kalıplarda
+  ust_slim: [XL, XXL]     # "slim fit" kalıplarda
+  alt: ["36", "38", XL]   # pantolon, kot, eşofman, şort
+  ayakkabi: ["43", "43 1/3"]
+
+# Akakçe listesinde bakılacak kategoriler (adında bu kelimeler geçenler).
+akakce_kategorileri:
+  - Elektronik
+  - Bilgisayar
+  - Telefon
+  - Oyun
+  - Spor
+  - Outdoor
+  - Kamp
+  - Giyim
+  - Ayakkabı
+  - Saat
+  - Aksesuar
+  - Kişisel Bakım
+  - Hobi
+  - Oto
+
+# Akakçe'de adında bunlar geçen kategorilere hiç bakılmaz.
+akakce_haric_kategoriler:
+  - Anne
+  - Bebek
+  - Oyuncak
+  - Kadın
+
+# Trendyol ve Hepsiburada'da aranacak kelimeler (gruplara ayrılmış).
+aramalar:
+  Teknoloji:
+    - bluetooth kulaklık
+    - powerbank
+    - hızlı şarj aleti
+    - akıllı saat
+    - bluetooth hoparlör
+    - mekanik klavye
+    - kablosuz mouse
+  Oyun:
+    - oyun kolu
+    - oyuncu kulaklığı
+    - oyuncu mouse
+    - mousepad
+  Giyim:
+    - erkek sweatshirt
+    - erkek tişört
+    - erkek mont
+    - erkek eşofman takımı
+    - erkek jean pantolon
+  Ayakkabı:
+    - erkek spor ayakkabı
+    - erkek sneaker
+  Aksesuar ve bakım:
+    - erkek kol saati
+    - erkek cüzdan
+    - tıraş makinesi
+    - erkek parfüm
+  Spor:
+    - dambıl seti
+    - spor çantası
+    - termos
+
+# Başlığında bunlar geçen ürünler gösterilmez.
+yasakli_kelimeler:
+  - makyaj
+  - ruj
+  - oje
+  - rimel
+  - maskara
+  - fondöten
+  - allık
+  - eyeliner
+  - kapatıcı
+  - epilasyon
+  - ağda
+  - sütyen
+  - bebek bezi
+  - emzik
+  - biberon
+
+# Kadın, kız ve çocuk ürünlerini gizle.
+kadin_cocuk_urunlerini_gizle: true
+
+# Her turda ne kadar bakılsın (siteleri yormamak için küçük tut).
+tarama:
+  arama_sayisi: 6         # her turda kaç arama kelimesi (sırayla döner)
+  akakce_sayfa: 6         # her turda Akakçe listesinden kaç sayfa
+  dogrulama_sayisi: 12    # her turda en fazla kaç ürün sayfası açılsın
