@@ -97,12 +97,16 @@ def giyim_mi(ad, kategori="", moda=None):
 # ---------------------------------------------------------------- ürün süzgeci
 def cinsiyet_sorunu(ad, cinsiyet_alani=""):
     c = sade(cinsiyet_alani)
-    if c in ("kadin", "kiz", "kiz cocuk", "erkek cocuk", "cocuk", "bebek", "kiz bebek", "erkek bebek"):
-        return f"{cinsiyet_alani} ürünü"
-    if any(kelime_gecer(ad, k) for k in ("çocuk", "bebek", "kids", "junior")):
+    if c in ("kiz cocuk", "erkek cocuk", "cocuk", "bebek", "kiz bebek", "erkek bebek") or \
+            any(kelime_gecer(ad, k) for k in ("çocuk", "bebek", "kids", "junior")):
         return "çocuk ürünü"
+    # başlıkta açıkça "erkek" ya da "unisex" yazıyorsa sitenin cinsiyet alanı "Kadın" olsa da kabul edilir
     erkek = kelime_gecer(ad, "erkek") or kelime_gecer(ad, "unisex") or kelime_gecer(ad, "men")
-    if not erkek and any(kelime_gecer(ad, k) for k in ("kadın", "bayan", "kız", "women", "woman")):
+    if erkek:
+        return None
+    if c in ("kadin", "kiz"):
+        return f"{cinsiyet_alani} ürünü"
+    if any(kelime_gecer(ad, k) for k in ("kadın", "bayan", "kız", "women", "woman")):
         return "kadın ürünü"
     return None
 

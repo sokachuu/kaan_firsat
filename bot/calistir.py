@@ -252,11 +252,13 @@ class Calisma:
             istekler = []
             if hedefler:
                 i = self.durum.v["rotasyon"].get("akakce", 0) % len(hedefler)
-                n = max(1, sayfa_hakki // 2)
+                n = max(1, sayfa_hakki // 3)
                 secilen = [hedefler[(i + j) % len(hedefler)] for j in range(min(n, len(hedefler)))]
                 self.durum.v["rotasyon"]["akakce"] = (i + len(secilen)) % len(hedefler)
-                for kod, _, cins in secilen:
-                    istekler += [{"kategori": kod, "cinsiyet": cins, "sayfa": p} for p in (1, 2)]
+                for kod, _, cins in secilen:     # en yeni 2 sayfa + en popüler 1 sayfa
+                    istekler += [{"kategori": kod, "cinsiyet": cins, "sayfa": 1, "siralama": AK.SIRALAMA_YENI},
+                                 {"kategori": kod, "cinsiyet": cins, "sayfa": 2, "siralama": AK.SIRALAMA_YENI},
+                                 {"kategori": kod, "cinsiyet": cins, "sayfa": 1, "siralama": 1}]
             else:
                 istekler = [{"sayfa": p} for p in range(1, sayfa_hakki + 1)]
             for p in istekler[:sayfa_hakki]:
@@ -276,7 +278,7 @@ class Calisma:
                     if aday:
                         adaylar.append(aday)
                 if not sayfa["urunler"]:
-                    break
+                    continue
         except (Engel, AgHatasi) as e:
             hata = str(e)
         except Exception as e:

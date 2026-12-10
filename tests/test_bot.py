@@ -263,7 +263,8 @@ def test_cinsiyet_ve_yasakli():
     assert R.on_suzgec("Erkek & Kadın Unisex Sweatshirt", ayar) is None
     assert R.on_suzgec("Erkek Çocuk Mont", ayar) == "çocuk ürünü"
     assert R.on_suzgec("Mat Ruj Seti", ayar).startswith("yasaklı")
-    assert R.on_suzgec("Erkek Sweatshirt", ayar, "Kadın") == "Kadın ürünü"
+    assert R.on_suzgec("Basic Sweatshirt", ayar, "Kadın") == "Kadın ürünü"
+    assert R.on_suzgec("Small Item Bag Unisex Spor Çanta", ayar, "Kadın") is None
     assert R.on_suzgec("Anker Powerbank", ayar) is None
 
 
