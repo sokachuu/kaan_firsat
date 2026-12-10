@@ -71,7 +71,8 @@ def beden_kontrol(detay, ad, bedenler_ayari):
     if eslesen:
         return True, ", ".join(dict.fromkeys(v["deger"] for v in eslesen)), eslesen
     istenen = ", ".join(kabul_bedenleri(tur, ad, bedenler_ayari))
-    return False, f"bedenin ({istenen}) stokta yok", []
+    stokta = ", ".join(dict.fromkeys(v["deger"] for v in varyantlar if v.get("stok")))[:60] or "hiçbiri"
+    return False, f"bedenin ({istenen}) stokta yok (stoktakiler: {stokta})", []
 
 
 _GIYIM_KATEGORI = ("giyim", "ayakkabi", "sweatshirt", "tisort", "pantolon", "mont", "ceket", "esofman", "sneaker",
