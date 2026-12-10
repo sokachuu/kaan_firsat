@@ -108,4 +108,4 @@ def firsat_mesaji(aday, sonuc, ayar):
     metin = "\n".join(satirlar)
     if len(metin) > 1000:
         metin = metin[:990] + "…"
-    return metin, (f"🛒 {bulunma(magaza)} aç", aday["url"])
+    return metin, (f"🛒 {bulunma(magaza)} aç", sonuc.get("beden_url") or aday["url"])

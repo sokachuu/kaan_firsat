@@ -210,12 +210,27 @@ def test_beden_kontrolu():
     b = A.VARSAYILAN["bedenler"]
     d = {"bedenler": [{"deger": "L", "stok": True}, {"deger": "XL", "stok": False}], "kategori": "Giyim/Sweatshirt"}
     assert R.beden_kontrol(d, "Erkek Basic Sweatshirt", b)[0] is False
-    assert R.beden_kontrol(d, "Erkek Oversize Sweatshirt", b) == (True, "L")
+    assert R.beden_kontrol(d, "Erkek Oversize Sweatshirt", b)[:2] == (True, "L")
     d = {"bedenler": [{"deger": "42", "stok": True}, {"deger": "43 1/3", "stok": True}], "kategori": "Ayakkabı"}
-    assert R.beden_kontrol(d, "Adidas Erkek Spor Ayakkabı", b) == (True, "43 1/3")
+    assert R.beden_kontrol(d, "Adidas Erkek Spor Ayakkabı", b)[:2] == (True, "43 1/3")
     d = {"bedenler": [{"deger": "36/32", "stok": True}], "kategori": "Giyim/Jean"}
-    assert R.beden_kontrol(d, "Erkek Slim Jean Pantolon", b) == (True, "36/32")
-    assert R.beden_kontrol({"bedenler": [{"deger": "Tek Ebat", "stok": True}]}, "Powerbank", b) == (None, "")
+    assert R.beden_kontrol(d, "Erkek Slim Jean Pantolon", b)[:2] == (True, "36/32")
+    assert R.beden_kontrol({"bedenler": [{"deger": "Tek Ebat", "stok": True}]}, "Powerbank", b)[:2] == (None, "")
+
+
+def test_hepsiburada_bedenleri_ayni_renk():
+    from bot import kaynak_hepsiburada as HB
+    def v(sku, renk, beden, stok, fiyat):
+        return {"sku": sku, "isInStock": stok, "price": fiyat, "url": f"https://www.hepsiburada.com/x-p-{sku}",
+                "properties": [{"name": "Renk", "valueObject": {"actualValue": renk}},
+                               {"name": "Beden", "valueObject": {"actualValue": beden}}]}
+    urun = {"sku": "S1", "variants": [v("S1", "Siyah", "L", True, 500), v("S2", "Siyah", "XL", False, 500),
+                                       v("G1", "Gri", "XL", True, 450), v("S3", "Siyah", "2XL", True, 520)]}
+    bedenler = {b["deger"]: b for b in HB._bedenler(urun)}
+    assert set(bedenler) == {"L", "XL", "2XL"} and bedenler["XL"]["stok"] is False
+    durum, metin, eslesen = R.beden_kontrol({"bedenler": list(bedenler.values()), "kategori": "Sweatshirt"},
+                                             "Erkek Slim Fit Sweatshirt", A.VARSAYILAN["bedenler"])
+    assert durum is True and metin == "2XL" and eslesen[0]["fiyat"] == 520
 
 
 def test_cinsiyet_ve_yasakli():

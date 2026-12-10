@@ -8,7 +8,7 @@ import json
 import re
 from urllib.parse import quote_plus, urljoin
 
-from .ortak import derin_bul, ilk_deger, ld_json_nesneleri, sayi, script_icerikleri, temizle, yol
+from .ortak import derin_bul, ilk_deger, ld_json_nesneleri, sade, sayi, script_icerikleri, temizle, yol
 
 SITE = "https://www.hepsiburada.com"
 BASLIK = {
@@ -18,7 +18,6 @@ BASLIK = {
     "upgrade-insecure-requests": "1",
 }
 _URUN_LINKI = re.compile(r"-(?:p|pm)-([A-Za-z0-9]{6,})")
-_BEDEN = re.compile(r"^(?:X{0,3}S|M|X{0,4}L|\d{1,2}XL|\d{2}(?:[./,]\d|\s?1/3|\s?2/3)?|W?\d{2}(?:/\d{2})?|STD|TEK EBAT)$", re.I)
 
 
 def urun_kodu(url):
@@ -147,11 +146,17 @@ def _html_coz(metin):
 
 
 def _resim_bul(veri, html):
-    for _, x in derin_bul(veri, ("link", "url", "imageUrl", "image", "src")):
-        if isinstance(x, str) and "productimages.hepsiburada.net" in x:
-            return x.replace("{size}", "1500")
-    m = re.search(r'https://productimages\.hepsiburada\.net/[^"\'\s]+?\.(?:jpg|jpeg|png|webp)', html or "")
-    return m.group(0) if m else None
+    adaylar = [x for _, x in derin_bul(veri, ("link", "url", "imageUrl", "image", "src", "notFormattedUrl",
+                                              "thumbnailNotFormatted", "thumbnail"))
+               if isinstance(x, str) and "productimages.hepsiburada.net" in x]
+    if not adaylar:
+        adaylar = re.findall(r'https://productimages\.hepsiburada\.net/[^"\'\s]+?\.(?:jpg|jpeg|png|webp)', html or "")
+    if not adaylar:
+        return None
+    secilen = next((x for x in adaylar if "{size}" in x), adaylar[0])
+    if "{size}" in secilen:
+        return secilen.replace("{size}", "1500")
+    return re.sub(r"/s/(\d+)/\d+(?:-\d+)?/", r"/s/\1/1500/", secilen)
 
 
 # ---------------------------------------------------------------- ürün sayfası
@@ -172,38 +177,32 @@ def _redux(html):
     return None
 
 
+def _ozellik(varyant, ad):
+    for p in varyant.get("properties") or []:
+        if isinstance(p, dict) and sade(p.get("name") or p.get("displayName")) == ad:
+            return temizle(yol(p, "valueObject", "actualValue") or p.get("value"))
+    return None
+
+
 def _bedenler(urun):
-    """Ürün verisindeki beden/numara seçeneklerini ve stok durumunu bulur."""
+    """Ürünün aynı renkteki beden/numara seçenekleri: [{'deger', 'stok', 'fiyat', 'url'}]."""
+    varyantlar = [v for v in urun.get("variants") or [] if isinstance(v, dict)]
+    mevcut = next((v for v in varyantlar if v.get("sku") == urun.get("sku")), None) or \
+        next((v for v in varyantlar if v.get("isDefault")), {})
+    renk = _ozellik(mevcut, "renk")
     bulunan = {}
-    for _, liste in derin_bul(urun, ("variantList", "variants", "allVariants", "variantListing", "properties")):
-        if not isinstance(liste, list):
+    for v in varyantlar:
+        beden = _ozellik(v, "beden") or _ozellik(v, "numara") or _ozellik(v, "ayakkabi numarasi")
+        if not beden:
             continue
-        for v in liste:
-            if not isinstance(v, dict):
-                continue
-            deger = None
-            for k in ("value", "variantValue", "displayValue", "name", "sizeName"):
-                x = v.get(k)
-                if isinstance(x, str) and _BEDEN.match(x.strip()):
-                    deger = x.strip()
-                    break
-            if deger is None:
-                for _, x in derin_bul(v, ("value", "displayValue")):
-                    if isinstance(x, str) and _BEDEN.match(x.strip()):
-                        deger = x.strip()
-                        break
-            if deger is None:
-                continue
-            stok = None
-            for k in ("isInStock", "inStock", "isAvailable", "available", "hasStock"):
-                if isinstance(v.get(k), bool):
-                    stok = v[k]
-                    break
-            if stok is None:
-                s = ilk_deger(v, "isInStock", "inStock", "stockQuantity", "stock")
-                stok = bool(s) if s is not None else True
-            bulunan[deger] = bulunan.get(deger, False) or stok
-    return [{"deger": k, "stok": v, "fiyat": None} for k, v in bulunan.items()]
+        vrenk = _ozellik(v, "renk")
+        if renk and vrenk and sade(vrenk) != sade(renk):
+            continue
+        stok = bool(v.get("isInStock"))
+        onceki = bulunan.get(beden)
+        if onceki is None or (stok and not onceki["stok"]):
+            bulunan[beden] = {"deger": beden, "stok": stok, "fiyat": sayi(v.get("price")), "url": v.get("url")}
+    return list(bulunan.values())
 
 
 def _stok(urun):

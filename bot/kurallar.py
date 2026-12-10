@@ -56,21 +56,22 @@ def kabul_bedenleri(tur, ad, bedenler_ayari):
 
 
 def beden_kontrol(detay, ad, bedenler_ayari):
-    """-> (durum, açıklama). durum: None = beden yok/gerekmez, True = bedenin stokta, False = yok."""
+    """-> (durum, açıklama, eşleşen varyantlar).
+    durum: None = beden yok/gerekmez, True = bedenin stokta, False = yok."""
     varyantlar = [v for v in (detay or {}).get("bedenler") or [] if v.get("deger")]
     tek = [v for v in varyantlar if sade(v["deger"]) in ("tek ebat", "standart", "std", "tek beden")]
     if not varyantlar or len(tek) == len(varyantlar):
-        return None, ""
+        return None, "", []
     tur = beden_turu(ad, (detay or {}).get("kategori", ""), (detay or {}).get("beden_adi", ""),
                      [v["deger"] for v in varyantlar])
     kabul = {_ana_beden(beden_sade(b)) for b in kabul_bedenleri(tur, ad, bedenler_ayari)}
     if not kabul:
-        return None, ""
-    stoktakiler = [v["deger"] for v in varyantlar if v.get("stok") and _ana_beden(beden_sade(v["deger"])) in kabul]
-    if stoktakiler:
-        return True, ", ".join(dict.fromkeys(stoktakiler))
+        return None, "", []
+    eslesen = [v for v in varyantlar if v.get("stok") and _ana_beden(beden_sade(v["deger"])) in kabul]
+    if eslesen:
+        return True, ", ".join(dict.fromkeys(v["deger"] for v in eslesen)), eslesen
     istenen = ", ".join(kabul_bedenleri(tur, ad, bedenler_ayari))
-    return False, f"bedenin ({istenen}) stokta yok"
+    return False, f"bedenin ({istenen}) stokta yok", []
 
 
 def giyim_mi(ad, kategori=""):
@@ -161,7 +162,22 @@ def degerlendir(aday, detay, ayar, akakce=None, gecmis=None):
         s["neden"] = "stokta yok"
         return s
 
+    beden_durum, beden_metni, eslesen = beden_kontrol(d, ad, ayar["bedenler"])
+    if beden_durum is False:
+        s["neden"] = beden_metni
+        return s
+    if beden_durum is None and giyim_mi(ad, d.get("kategori", "")) and not d.get("bedenler") \
+            and not aday.get("tek_beden"):
+        s["neden"] = "beden bilgisi okunamadı"
+        return s
+    s["beden"] = beden_metni if beden_durum else ""
+
     fiyat = d.get("fiyat") or aday.get("fiyat")
+    fiyatli = sorted((v for v in eslesen if v.get("fiyat")), key=lambda v: v["fiyat"])
+    if fiyatli:                      # bedeninin kendi fiyatı (Hepsiburada'da bedenler ayrı ürün olabilir)
+        fiyat = fiyatli[0]["fiyat"]
+        if fiyatli[0].get("url"):
+            s["beden_url"] = fiyatli[0]["url"]
     if not fiyat:
         s["neden"] = "fiyat okunamadı"
         return s
@@ -195,16 +211,6 @@ def degerlendir(aday, detay, ayar, akakce=None, gecmis=None):
     s["satici_puani"] = satici_puani
     if satici_puani is None and d.get("satici") and sade(d.get("satici")) not in ("hepsiburada", "trendyol"):
         s["notlar"].append("satıcı puanı okunamadı")
-
-    beden_durum, beden_metni = beden_kontrol(d, ad, ayar["bedenler"])
-    if beden_durum is False:
-        s["neden"] = beden_metni
-        return s
-    if beden_durum is None and giyim_mi(ad, d.get("kategori", "")) and not d.get("bedenler") \
-            and not aday.get("tek_beden"):
-        s["neden"] = "beden bilgisi okunamadı"
-        return s
-    s["beden"] = beden_metni if beden_durum else ""
 
     # ---- en düşük fiyat kuralı
     pencere = int(ayar["gecmis_ay"] * 30.5)
