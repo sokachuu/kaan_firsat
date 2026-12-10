@@ -56,6 +56,7 @@ class Calisma:
         self.dogrulama_hakki = 0
         self.esleme_hakki = AKAKCE_ESLEME_HAKKI
         self.komutla_degisti = False
+        self.yeni_sahip = False
 
     # ------------------------------------------------------------ yardımcılar
     def sure_doldu(self):
@@ -117,11 +118,17 @@ class Calisma:
                 b["ayar_hata_hash"] = None
 
     def ayar_degisikligini_bildir(self):
+        """Ayarlar GitHub'dan değiştirildiyse neyin değiştiğini kısaca haber verir."""
         b = self.durum.v["bilgi"]
         h = _ozet_hash(self.ayar)
-        if b.get("ayar_hash") and b["ayar_hash"] != h and not self.komutla_degisti:
-            self.gonder("✅ Ayarların güncellendi:\n" + A.ozet(self.ayar))
+        onceki = b.get("ayar_onceki")
+        if b.get("ayar_hash") and b["ayar_hash"] != h and not self.komutla_degisti and not self.yeni_sahip \
+                and isinstance(onceki, dict):
+            satirlar = A.farklar(onceki, self.ayar)
+            if satirlar:
+                self.gonder("✅ Ayarların güncellendi:\n" + "\n".join(satirlar))
         b["ayar_hash"] = h
+        b["ayar_onceki"] = json.loads(json.dumps(self.ayar))
 
     # ------------------------------------------------------------ Telegram komutları
     def komutlari_isle(self):
@@ -148,6 +155,7 @@ class Calisma:
             if self.sahip is None and komut in ("start", "basla"):
                 self.durum.sahip_ata(sid)
                 self.sahip = sid
+                self.yeni_sahip = True
                 log("Bot sahibi kaydedildi.")
                 try:
                     self.tg.komut_menusu(K.MENU)

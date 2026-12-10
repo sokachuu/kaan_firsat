@@ -268,6 +268,39 @@ def aramaya_ekle(belge, kelime, grup="Eklediklerim"):
     return listeye_ekle(belge, ["aramalar", grup], kelime)
 
 
+# ---------------------------------------------------------------- değişiklik özeti
+_ADLAR = {
+    "en_yuksek_fiyat": ("Fiyat sınırı", tl), "en_dusuk_fiyat": ("En düşük fiyat", tl),
+    "en_az_indirim": ("En az indirim", lambda v: f"%{int(v)}"), "gecmis_ay": ("Fiyat geçmişi", lambda v: f"son {v} ay"),
+    "tolerans": ("Tolerans", lambda v: f"%{int(v)}"), "erken_donem": ("Erken dönem kuralı", None),
+    "en_az_puan": ("En az ürün puanı", ondalik), "en_az_yorum": ("En az değerlendirme", binlik),
+    "en_az_satici_puani": ("En az satıcı puanı", ondalik), "kargo_tahmini": ("Tahmini kargo ücreti", tl),
+    "gunluk_limit": ("Günlük fırsat sınırı", str), "sessiz_saatler": ("Sessiz saatler", lambda v: v or "kapalı"),
+    "duraklat": ("Fırsat gönderimi", lambda v: "duraklatıldı" if v else "açık"),
+    "magazalar": ("Mağazalar", lambda v: ", ".join(v)), "kaynaklar": ("Kaynaklar", None),
+    "bedenler": ("Bedenler", None), "akakce_kategorileri": ("Akakçe kategorileri", None),
+    "akakce_haric_kategoriler": ("Akakçe'de hariç kategoriler", None),
+    "akakce_haric_urun_turleri": ("Akakçe'de hariç ürün türleri", None),
+    "aramalar": ("Arama kelimeleri", None), "yasakli_kelimeler": ("Yasaklı kelimeler", None),
+    "kadin_cocuk_urunlerini_gizle": ("Kadın ve çocuk ürünlerini gizleme", None),
+    "tarama": ("Tarama ayarları", None),
+}
+
+
+def farklar(eski, yeni):
+    satirlar = []
+    for k, (ad, bicim) in _ADLAR.items():
+        if eski.get(k) == yeni.get(k):
+            continue
+        if bicim and yeni.get(k) is not None:
+            satirlar.append(f"• {ad}: {bicim(yeni[k])}")
+        elif isinstance(yeni.get(k), bool):
+            satirlar.append(f"• {ad}: {'açık' if yeni[k] else 'kapalı'}")
+        else:
+            satirlar.append(f"• {ad} değişti")
+    return satirlar
+
+
 # ---------------------------------------------------------------- özet metni
 def ozet(ayar):
     b = ayar["bedenler"]
