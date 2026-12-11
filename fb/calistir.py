@@ -13,8 +13,9 @@ from bot.telegram import Telegram, TelegramHatasi
 from . import ayar as A
 from . import komutlar as K
 from .durum import Durum
-from .kaynaklar import (KAYNAKLAR, akisi_coz, dizin_adresleri, haber_haritasi_mi, ozet_hazirla,
-                        robots_haritalari, rss_baglantilari, sayfa_ozeti, site_haritasi_dizini_mi)
+from .kaynaklar import (GENEL_HARITALAR, KAYNAKLAR, akisi_coz, baslik_temizle, dizin_adresleri,
+                        haber_haritasi_mi, ozet_hazirla, robots_haritalari, rss_baglantilari, sayfa_ozeti,
+                        site_haritasi_dizini_mi)
 from .suzgec import ayni_haber, elenme_nedeni, fb_ile_ilgili, kokler
 
 KOK = Path(__file__).resolve().parent.parent
@@ -24,7 +25,7 @@ AYAR_DOSYASI = Path(__file__).resolve().parent / "ayarlar.yml"
 TAZELIK = 12 * 3600          # bundan eski haberler gönderilmez
 AYNI_HABER_SURESI = 12 * 3600
 KESIF_ARALIGI = 6 * 3600     # akışı bulunamayan site en erken 6 saat sonra yeniden aranır
-EN_FAZLA_ADAY = 10           # keşifte bir site için denenecek en fazla adres
+EN_FAZLA_ADAY = 16           # keşifte bir site için denenecek en fazla adres
 _AYLAR = ["Oca", "Şub", "Mar", "Nis", "May", "Haz", "Tem", "Ağu", "Eyl", "Eki", "Kas", "Ara"]
 
 
@@ -55,12 +56,19 @@ def zaman_yazisi(tarih, an=None):
 
 
 def mesaj_metni(oge, ozet, an=None):
-    satirlar = [f"⚽ <b>{html_kacis(kisalt(oge['baslik'], 220))}</b>"]
+    satirlar = [f"⚽ <b>{html_kacis(kisalt(baslik_temizle(oge['baslik']), 220))}</b>"]
     if ozet:
         satirlar += ["", html_kacis(ozet)]
     zaman = zaman_yazisi(oge.get("tarih"), an)
     satirlar += ["", f"📰 {html_kacis(oge['kaynak'])}" + (f" · {zaman}" if zaman else "")]
     return "\n".join(satirlar)
+
+
+def akis_puani(ogeler, hepsi_fb=False):
+    """Akış seçimi: önce sitenin kendi özetini veren akışlar, sonra daha çok Fenerbahçe haberi olanlar."""
+    fb = [o for o in ogeler if hepsi_fb or fb_ile_ilgili(o["baslik"], o["ozet"])]
+    ozetli = any(ozet_hazirla(o["ozet"], o["baslik"]) for o in fb)
+    return (ozetli, len(fb), len(ogeler))
 
 
 class Calisma:
@@ -204,7 +212,8 @@ class Calisma:
                 adaylar += robots_haritalari(r.text)
         except (Engel, AgHatasi):
             pass
-        en_iyi, en_iyi_puan = (None, []), (-1, -1)
+        adaylar += [urljoin(kaynak["ana"], y) for y in GENEL_HARITALAR]
+        en_iyi, en_iyi_puan = (None, []), (False, -1, -1)
         tekil = []
         for u in adaylar:
             if u not in tekil:
@@ -217,9 +226,7 @@ class Calisma:
                 continue
             if len(ogeler) < 3:
                 continue
-            hepsi_fb = kaynak.get("hepsi_fb") or "fenerbahce" in sade(u)
-            puan = (len(ogeler) if hepsi_fb else sum(1 for o in ogeler if fb_ile_ilgili(o["baslik"], o["ozet"])),
-                    len(ogeler))
+            puan = akis_puani(ogeler, kaynak.get("hepsi_fb") or "fenerbahce" in sade(u))
             if puan > en_iyi_puan:
                 en_iyi, en_iyi_puan = (u, ogeler), puan
         return en_iyi

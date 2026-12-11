@@ -8,7 +8,7 @@ _FB = re.compile(r"(?<![a-z0-9])(fenerbahce[a-z]*|fener|f bahce[a-z]*|fb|sari la
 # Futbol dışı branşlar ve kadın takımları (Fenerbahçe Beko/Opet basketbol, Medicana voleybol,
 # Petrol Ofisi kadın futbolu). Başlıkta ya da özetin başında geçerse haber gelmez.
 DIGER_BRANSLAR = [
-    "basketbol", "beko", "opet", "euroleague", "eurocup", "nba", "voleybol", "medicana",
+    "basketbol", "beko", "opet", "euroleague", "eurocup", "nba", "voleybol", "medicana", "tarfin",
     "kadin futbol", "kadin futbolu", "kadinlar", "kadin takimi", "petrol ofisi", "hentbol", "atletizm",
     "yuzme", "kurek", "yelken", "boks", "masa tenisi", "e spor", "espor", "satranc", "su topu", "judo",
     "tekvando", "gures", "u19", "u17", "u16", "altyapi",

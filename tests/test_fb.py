@@ -50,6 +50,16 @@ def test_akis_cozumleme():
     assert o[0]["baslik"] == "Fenerbahçe'den transfer açıklaması" and o[0]["ozet"] == ""
 
 
+def test_ozet_ve_baslik_temizligi():
+    b = "F.Bahçe'den G.Saray'a dev çalım! Mourinho devrede"
+    assert FK.ozet_hazirla(f'"{b}" haberi için lütfen tıklayın...', b) == ""
+    assert FK.ozet_hazirla("Son dakika Fenerbahçe haberleri: Takım bugün Samandıra'da çalıştı.", "x") \
+        == "Takım bugün Samandıra'da çalıştı."
+    assert FK.ozet_hazirla("Tadic İstanbul'dan ayrıldı. İşte detaylar... | Son dakika", "y") == "Tadic İstanbul'dan ayrıldı."
+    assert FK.baslik_temizle("FENERBAHÇE HABERİ | Dusan Tadic İstanbul'dan ayrıldı!") == "Dusan Tadic İstanbul'dan ayrıldı!"
+    assert FK.baslik_temizle("Fenerbahçe'de Fred sakatlandı") == "Fenerbahçe'de Fred sakatlandı"
+
+
 def test_tarih_ve_sayfa_ozeti():
     assert FK.tarih_oku("Cum, 11 Ara 2026 14:05:00 +0300").month == 12
     assert FK.tarih_oku("11.12.2026 14:05").hour == 14

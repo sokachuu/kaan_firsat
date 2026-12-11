@@ -18,7 +18,7 @@ KAYNAKLAR = [
                  "https://www.fenerbahce.org/rss/haberler"]},
     {"ad": "Fanatik", "ana": "https://www.fanatik.com.tr",
      "adaylar": ["https://www.fanatik.com.tr/rss/fenerbahce", "https://www.fanatik.com.tr/rss/futbol",
-                 "https://www.fanatik.com.tr/rss/anasayfa"]},
+                 "https://www.fanatik.com.tr/rss/anasayfa", "https://www.fanatik.com.tr/rss"]},
     {"ad": "Fotomaç", "ana": "https://www.fotomac.com.tr",
      "adaylar": ["https://www.fotomac.com.tr/rss/fenerbahce.xml", "https://www.fotomac.com.tr/rss/futbol.xml",
                  "https://www.fotomac.com.tr/rss/anasayfa.xml"]},
@@ -32,20 +32,25 @@ KAYNAKLAR = [
      "adaylar": ["https://www.trtspor.com.tr/rss/futbol.rss", "https://www.trtspor.com.tr/rss/anasayfa.rss",
                  "https://www.trthaber.com/spor_articles.rss"]},
     {"ad": "beIN Sports", "ana": "https://beinsports.com.tr",
-     "adaylar": ["https://beinsports.com.tr/rss/rss.xml", "https://beinsports.com.tr/rss"]},
+     "adaylar": ["https://beinsports.com.tr/server-sitemap.xml/news", "https://beinsports.com.tr/server-sitemap.xml",
+                 "https://beinsports.com.tr/rss/rss.xml"]},
     {"ad": "Sporx", "ana": "https://www.sporx.com",
      "adaylar": ["https://www.sporx.com/rss/fenerbahce.xml", "https://www.sporx.com/rss/futbol.xml",
                  "https://www.sporx.com/rss"]},
     {"ad": "Hürriyet", "ana": "https://www.hurriyet.com.tr",
      "adaylar": ["https://www.hurriyet.com.tr/rss/sporarena", "https://www.hurriyet.com.tr/rss/spor"]},
     {"ad": "Milliyet", "ana": "https://www.milliyet.com.tr",
-     "adaylar": ["https://www.milliyet.com.tr/rss/rssnew/sporrss.xml",
-                 "https://www.milliyet.com.tr/rss/rssnew/skorerrss.xml"]},
+     "adaylar": ["https://www.milliyet.com.tr/rss/rssnew/skorer.xml", "https://www.milliyet.com.tr/rss/spor",
+                 "https://www.milliyet.com.tr/rss/skorer"]},
     {"ad": "Sabah", "ana": "https://www.sabah.com.tr",
      "adaylar": ["https://www.sabah.com.tr/rss/fenerbahce.xml", "https://www.sabah.com.tr/rss/spor.xml"]},
     {"ad": "Anadolu Ajansı", "ana": "https://www.aa.com.tr",
      "adaylar": ["https://www.aa.com.tr/tr/rss/default?cat=spor"]},
 ]
+
+# Akış bulunamayan sitelerde denenecek yaygın haber site haritası adresleri.
+GENEL_HARITALAR = ["/sitemap/news.xml", "/sitemaps/news.xml", "/news-sitemap.xml", "/sitemap-news.xml",
+                   "/sitemaps/sitemap-news.xml", "/sitemap_news.xml", "/sitemap.xml"]
 
 _BLOK = re.compile(r"<(item|entry)\b[^>]*>(.*?)</\1\s*>", re.S | re.I)
 _URL_BLOK = re.compile(r"<url\b[^>]*>(.*?)</url\s*>", re.S | re.I)
@@ -212,15 +217,35 @@ def sayfa_ozeti(html):
 
 _GEREKSIZ = re.compile(
     r"\s*(haberin devam[ıi].*|devam[ıi]n[ıi] oku.*|devam[ıi] i[çc]in t[ıi]kla.*|detaylar haberimizde.*|"
-    r"\[…\]|\[\.\.\.\]|…$|\.\.\.$)", re.I)
+    r"haberi i[çc]in (l[üu]tfen )?t[ıi]klay[ıi]n.*|i[şs]te detaylar.*|\[…\]|\[\.\.\.\]|…$|\.\.\.$)", re.I)
+_OZET_ONEKI = re.compile(r"^\s*son dakika[^:|]{0,40}[:|]\s*", re.I)
+_BASLIK_ONEKI = re.compile(r"^\s*(son dakika|flaş|özel|[a-zçğıöşü ]{3,25} haber[iİı])\s*[|:]\s*", re.I)
+_TIRNAKLAR = " \"'“”‘’«»"
+
+
+def baslik_temizle(baslik):
+    """'FENERBAHÇE HABERİ | Tadic ayrıldı!' -> 'Tadic ayrıldı!'"""
+    temiz = _BASLIK_ONEKI.sub("", baslik or "").strip()
+    return temiz if len(temiz) >= 10 else (baslik or "").strip()
 
 
 def ozet_hazirla(ozet, baslik, sinir=320):
     """Sitenin özetini mesaja uygun hâle getirir: başlık tekrarını ve 'devamı' yazılarını atar, kısaltır."""
-    o = temizle(ozet)
-    if sade(o).startswith(sade(baslik)) and sade(baslik):
-        o = o[len(baslik):].lstrip(" .:-–—|")
-    o = _GEREKSIZ.sub("", o).strip(" -–—|")
+    o = _OZET_ONEKI.sub("", temizle(ozet)).strip(_TIRNAKLAR)
+    sb = sade(baslik)
+    if sb and sade(o).startswith(sb):
+        # başlığın özetteki karşılığını kelime kelime atla (noktalama farklarına dayanıklı)
+        kelime_sayisi = len(sb.split())
+        parcalar = re.split(r"(\s+)", o)
+        sayac, kes = 0, 0
+        for i, p in enumerate(parcalar):
+            if p.strip() and sade(p):
+                sayac += len(sade(p).split())
+            if sayac >= kelime_sayisi:
+                kes = i + 1
+                break
+        o = "".join(parcalar[kes:]).lstrip(_TIRNAKLAR + ".:-–—|!?")
+    o = _GEREKSIZ.sub("", o).strip(" -–—|" + _TIRNAKLAR)
     if len(o) < 25 or sade(o) == sade(baslik):
         return ""
     if len(o) > sinir:
