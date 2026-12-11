@@ -1,0 +1,824 @@
+{
+ "zaman": "2026-12-11T14:19:21+03:00",
+ "trendyol_arama": {
+  "durum": 200,
+  "toplam": 79649,
+  "urun": 36,
+  "dusuk_etiketli": 0,
+  "puanli": 36,
+  "ornek": {
+   "kaynak": "trendyol",
+   "anahtar": "ty:855229295",
+   "no": "855229295",
+   "ad": "Redmi Buds 6 Play Siyah Kulakiçi Kulaklık-Gürültü Önleme BT5.4 IOS&Android (Xiaomi TR Garantili)",
+   "marka": "Xiaomi",
+   "url": "https://www.trendyol.com/xiaomi/redmi-buds-6-play-siyah-kulakici-kulaklik-gurultu-onleme-bt5-4-ios-android-xiaomi-tr-garantili-p-855229295?boutiqueId=689770&merchantId=968",
+   "resim": "https://cdn.dsmcdn.com/ty1797/prod/QC_PREP/20251207/22/be037857-44fe-369d-968e-6dc2f928f52b/1_org_zoom.jpg",
+   "fiyat": 774.2,
+   "liste_fiyat": 774.2,
+   "dusuk_gun": null,
+   "dusuk_fiyat": null,
+   "dusuk_yuzde": null,
+   "plus_fiyat": null,
+   "kupon": null,
+   "puan": 4.3354810996563575,
+   "yorum": 23280,
+   "kargo_bedava": false,
+   "kategori": "Kulak içi TWS Bluetooth Kulaklık",
+   "tukendi": false,
+   "reklam": false,
+   "firsat_rozeti": null,
+   "tek_beden": true
+  },
+  "ham_anahtarlar": [
+   "advert",
+   "advertType",
+   "appPrice",
+   "badges",
+   "binaryPrice",
+   "boutiqueId",
+   "brand",
+   "brandId",
+   "campaignId",
+   "cardType",
+   "category",
+   "choiceNNPrice",
+   "cleanUrlFragments",
+   "contentId",
+   "dealBadge",
+   "discount",
+   "discountBoxType",
+   "dsmColor",
+   "emptyRating",
+   "freeCargo",
+   "groupId",
+   "hasCodePromo",
+   "hasCollectableCoupon",
+   "hasFastDeliveryTag",
+   "hasFlashSaleTag",
+   "hasOfficialSellerBadge",
+   "hasReviewPhoto",
+   "id",
+   "image",
+   "images",
+   "isChoiceNNStoreProduct",
+   "isOneSize",
+   "isSexualContent",
+   "itemNumber",
+   "listingId",
+   "merchantId",
+   "name",
+   "nextDayDelivery",
+   "placeholder",
+   "price",
+   "priceLabels",
+   "productCardAttributes",
+   "promotions",
+   "ratingScore",
+   "recommendedRetailPrice",
+   "rushDelivery",
+   "sameDayShipping",
+   "simplifiedBadges",
+   "singlePrice",
+   "singlePromotion",
+   "socialProof",
+   "stamps",
+   "stock",
+   "stripBadge",
+   "tagDetails",
+   "tagStockBar",
+   "tomorrowShipping",
+   "url",
+   "variantId",
+   "variantValue",
+   "webBrands"
+  ],
+  "ok": true,
+  "sure": 0.6
+ },
+ "trendyol_filtre": {
+  "taban_toplam": 79649,
+  "fasetler": {
+   "productRating": [
+    [
+     "4.5",
+     "4.5 Yıldız Ve Üzeri",
+     1029
+    ],
+    [
+     "4",
+     "4 Yıldız Ve Üzeri",
+     787
+    ],
+    [
+     "3",
+     "3 Yıldız Ve Üzeri",
+     977
+    ],
+    [
+     "2",
+     "2 Yıldız Ve Üzeri",
+     285
+    ],
+    [
+     "1",
+     "1 Yıldız Ve Üzeri",
+     328
+    ]
+   ],
+   "highlyScoredMerchant": [
+    [
+     "true",
+     "9 Puan Üzeri Satıcılar",
+     0
+    ]
+   ],
+   "lowestPriceDuration": [
+    [
+     "10",
+     "Son 10 Gün",
+     4660
+    ],
+    [
+     "14",
+     "Son 14 Gün",
+     1278
+    ],
+    [
+     "30",
+     "Son 30 Gün",
+     1745
+    ],
+    [
+     "90",
+     "Son 90 Gün",
+     93
+    ]
+   ]
+  },
+  "cinsiyet_alani": null,
+  "denemeler": [
+   {
+    "ad": "dusuk_fiyat",
+    "param": {
+     "lowestPriceDuration": "30"
+    },
+    "toplam": 79649
+   },
+   {
+    "ad": "dusuk_fiyat",
+    "param": {
+     "lowestpriceduration": "30"
+    },
+    "toplam": 79649
+   },
+   {
+    "ad": "dusuk_fiyat",
+    "param": {
+     "lpd": "30"
+    },
+    "toplam": 1745
+   },
+   {
+    "ad": "dusuk_fiyat",
+    "param": {
+     "fh": "30"
+    },
+    "toplam": 79649
+   },
+   {
+    "ad": "erkek",
+    "param": {
+     "wg": "2"
+    },
+    "toplam": 217
+   },
+   {
+    "ad": "puan",
+    "param": {
+     "productRating": "4"
+    },
+    "toplam": 79649
+   },
+   {
+    "ad": "puan",
+    "param": {
+     "pr": "4"
+    },
+    "toplam": 1816
+   },
+   {
+    "ad": "iyi_satici",
+    "param": {
+     "highlyScoredMerchant": "true"
+    },
+    "toplam": 79649
+   },
+   {
+    "ad": "iyi_satici",
+    "param": {
+     "ms": "true"
+    },
+    "toplam": 79649
+   }
+  ],
+  "ok": true,
+  "sure": 18.7
+ },
+ "trendyol_sayfa": {
+  "durum": 200,
+  "son_url": "https://www.trendyol.com/xiaomi/redmi-buds-6-play-siyah-kulakici-kulaklik-gurultu-onleme-bt5-4-ios-android-xiaomi-tr-garantili-p-855229295?boutiqueId=689770&merchantId=968",
+  "uzunluk": 497109,
+  "envoy_var": true,
+  "cozuldu": true,
+  "detay": {
+   "ad": "Redmi Buds 6 Play Siyah Kulakiçi Kulaklık-Gürültü Önleme BT5.4 IOS&Android (Xiaomi TR Garantili)",
+   "marka": "Xiaomi",
+   "fiyat": 774.2,
+   "liste_fiyat": 774.2,
+   "kupon_fiyat": null,
+   "puan": 4.34,
+   "yorum": 23280,
+   "satici": "Trendyol",
+   "satici_puani": 9.3,
+   "kargo_bedava": false,
+   "stokta": true,
+   "cinsiyet": "",
+   "kategori": "Elektronik/Giyilebilir Teknoloji/Kulaklıklar/Kulak içi TWS Bluetooth Kulaklık",
+   "beden_adi": "",
+   "beden_tipi": "",
+   "resim": "https://cdn.dsmcdn.com/ty1797/prod/QC_PREP/20251207/22/be037857-44fe-369d-968e-6dc2f928f52b/1_org_zoom.jpg"
+  },
+  "beden_sayisi": 0,
+  "ok": true,
+  "sure": 0.4
+ },
+ "akakce_liste": {
+  "durum": 200,
+  "uzunluk": 121006,
+  "urun": 32,
+  "toplam": 7500,
+  "kategoriler": [
+   [
+    "3",
+    "Anne, Bebek, Oyuncak"
+   ],
+   [
+    "21224",
+    "Araç"
+   ],
+   [
+    "1",
+    "Elektronik"
+   ],
+   [
+    "2",
+    "Ev, Ofis, Yaşam"
+   ],
+   [
+    "5",
+    "Hobi, Kitap, Müzik"
+   ],
+   [
+    "4",
+    "Kozmetik, Kişisel Bakım"
+   ],
+   [
+    "33",
+    "Petshop"
+   ],
+   [
+    "9",
+    "Saat, Giyim, Aksesuar"
+   ],
+   [
+    "7",
+    "Spor, Outdoor"
+   ],
+   [
+    "6",
+    "Süpermarket"
+   ],
+   [
+    "8",
+    "Yapı Market, Oto, Bahçe"
+   ]
+  ],
+  "cinsiyetler": [
+   [
+    "1109727",
+    "Erkek"
+   ],
+   [
+    "1109726",
+    "Kadın"
+   ],
+   [
+    "1109725",
+    "Kız"
+   ],
+   [
+    "1109724",
+    "Unisex"
+   ]
+  ],
+  "ornek": [
+   {
+    "kaynak": "akakce",
+    "anahtar": "ak:1420071276",
+    "no": "1420071276",
+    "ad": "Otoliz - Ayhan Bedi",
+    "url": "https://www.akakce.com/roman-kitaplari/en-ucuz-otoliz-ince-kapak-fiyati,1420071276.html",
+    "resim": "https://cdn.akakce.com/x/-/otoliz-ince-kapak.jpg",
+    "marka": "-",
+    "fiyat": 149.1,
+    "indirim": 0,
+    "teklif_sayisi": 3
+   },
+   {
+    "kaynak": "akakce",
+    "anahtar": "ak:1426658624",
+    "no": "1426658624",
+    "ad": "Amboss Saphire Cam Kapaklı 28 cm Basık Çelik Tencere",
+    "url": "https://www.akakce.com/tencere/en-ucuz-amboss-saphire-28x08-cm-4-5-lt-cam-kapakli-basik-fiyati,1426658624.html",
+    "resim": "https://cdn.akakce.com/x/amboss/amboss-saphire-28x08-cm-4-5-lt-cam-kapakli-basik.jpg",
+    "marka": "Amboss",
+    "fiyat": 1204.6,
+    "indirim": 17,
+    "teklif_sayisi": 7
+   }
+  ],
+  "li_parca": null,
+  "ok": true,
+  "sure": 0.4
+ },
+ "akakce_kategori": {
+  "kategori": {
+   "ad": "Anne, Bebek, Oyuncak",
+   "urun": 32,
+   "toplam": 208,
+   "alt": [
+    [
+     "7003",
+     "Ana Kucağı"
+    ],
+    [
+     "103",
+     "Anne Giyim"
+    ],
+    [
+     "18199",
+     "Bebek Arabası ve Puset Aksesuarları"
+    ],
+    [
+     "7027",
+     "Bebek Bakım Çantası"
+    ],
+    [
+     "104",
+     "Bebek Bakım, Banyo Ürünleri"
+    ],
+    [
+     "7021",
+     "Bebek Bezi"
+    ],
+    [
+     "105",
+     "Bebek Giyim"
+    ],
+    [
+     "106",
+     "Bebek Odası"
+    ],
+    [
+     "108",
+     "Beslenme Ürünleri"
+    ],
+    [
+     "109",
+     "Emzirme Ürünleri"
+    ],
+    [
+     "110",
+     "Güvenlik Ürünleri"
+    ],
+    [
+     "24",
+     "Oyuncak"
+    ],
+    [
+     "21124",
+     "Öğrenme Kulesi"
+    ],
+    [
+     "7012",
+     "Yürüteç"
+    ]
+   ]
+  },
+  "kategori_erkek": {
+   "urun": 8,
+   "toplam": 8
+  },
+  "ok": true,
+  "sure": 5.1
+ },
+ "akakce_sayfa": {
+  "durum": 200,
+  "url": "https://www.akakce.com/roman-kitaplari/en-ucuz-otoliz-ince-kapak-fiyati,1420071276.html",
+  "teklif": 4,
+  "gecmis": 21,
+  "teklifler": [
+   {
+    "magaza": "Sadecekitap.com",
+    "baslik": "Otoliz",
+    "satici": "Sadecekitap.com",
+    "fiyat": 149.1,
+    "kargo_bedava": false,
+    "kargo_metni": "",
+    "link": "https://www.sadecekitap.com/otoliz",
+    "tukendi": false
+   },
+   {
+    "magaza": "Hepsiburada",
+    "baslik": "Sapiens Yayınları Otoliz",
+    "satici": "bkmkitap",
+    "fiyat": 149.75,
+    "kargo_bedava": false,
+    "kargo_metni": "",
+    "link": "https://www.hepsiburada.com/sapiens-yayinlari-otoliz-p-HBCV00002F3NA2?magaza=bkmkitap",
+    "tukendi": false
+   },
+   {
+    "magaza": "Amazon Türkiye",
+    "baslik": "Otoliz",
+    "satici": "BKMKİTAP",
+    "fiyat": 162.0,
+    "kargo_bedava": false,
+    "kargo_metni": "",
+    "link": "https://www.amazon.com.tr/dp/6257285283?tag=akakcetr-21&linkCode=ogi&th=1&psc=1&language=tr_TR",
+    "tukendi": false
+   },
+   {
+    "magaza": "Pazarama",
+    "baslik": "Otoliz",
+    "satici": "bkmkitap",
+    "fiyat": 177.65,
+    "kargo_bedava": false,
+    "kargo_metni": "",
+    "link": "https://www.pazarama.com/otoliz-p-9786257285285?magaza=bkmkitap",
+    "tukendi": false
+   }
+  ],
+  "gecmis_ornek": [
+   [
+    20260615,
+    188.4
+   ],
+   [
+    20260616,
+    170.0
+   ],
+   [
+    20260627,
+    162.0
+   ],
+   [
+    20261110,
+    177.65
+   ],
+   [
+    20261111,
+    149.75
+   ],
+   [
+    20261210,
+    149.1
+   ]
+  ],
+  "ld_teklifler": [
+   {
+    "fiyat": 149.1,
+    "link": "https://www.sadecekitap.com/otoliz",
+    "satici": "Sadecekitap.com"
+   },
+   {
+    "fiyat": 149.75,
+    "link": "https://www.hepsiburada.com/sapiens-yayinlari-otoliz-p-HBCV00002F3NA2?magaza=bkmkitap",
+    "satici": "Hepsiburada/bkmkitap"
+   },
+   {
+    "fiyat": 162.0,
+    "link": "https://www.amazon.com.tr/dp/6257285283?tag=akakcetr-21&linkCode=ogi&th=1&psc=1&language=tr_TR",
+    "satici": "Amazon Türkiye/BKMKİTAP"
+   },
+   {
+    "fiyat": 177.65,
+    "link": "https://www.pazarama.com/otoliz-p-9786257285285?magaza=bkmkitap",
+    "satici": "Pazarama/bkmkitap"
+   }
+  ],
+  "pl_parca": "></span><button title=\"Filtrele\" aria-label=\"Filtrele\" class=\"sf\"></button></div><div id=\"PL_h\"><ul id=\"PL\" class=\"pl_v9 pg_v9\"><li><span><span class=\"pb_v8\"><span class=\"pt_v8 \">149<i>,10 TL</i></span> <em class=\"n_uk_v8\">+99,00 TL kargo</em> </span><span class=\"bt_v8\"><b>Satıcıya Git</b> </span><span class=\"w_v8\"><span class=\"pn_v8\">Otoliz</span> </span><span class=\"w_v8\"><span class=\"stock_v8\">Stokta  9 adet</span> <span class=\"sd_v8\" title=\"Gönderi Süresi\">1 iş günü</span> <span class=\"bd_v8\" style=\"opacity:0;\">Son güncelleme: <i>18 dakika önce</i> </span></span><span class=\"w_v8\"><span class=\"v_v8\"><b>Sadecekitap.com</b> </span> </span></span></li><li class=\"c\"><span><span class=\"pb_v8\"><span class=\"bdgv_v8\"><i>Kargo Dahil En Ucuz</i> </span><span class=\"pt_v8 \">149<i>,75 TL</i></span> <em class=\"n_uk_v8\">+49,90 TL kargo</em> </span><span class=\"bt_v8\"><b>Satıcıya Git</b> </span><span class=\"w_v8\"><span class=\"pn_v8\">Sapiens Yayınları Otoliz</span> <span class=\"vds_v8\">Aralık Ayı Fırsatlarıyla Aradığınız Her Şey Hepsiburada'da</span> </span><span class=\"w_v8\"><span class=\"stock_v8\">Stokta  10 adet</span> <span class=\"sd_v8\" title=\"Gönderi Süresi\">1 iş günü</span> <span class=\"bd_v8\" style=\"opacity:0;\">Son güncelleme: <i>6 dakika önce</i> </span></span><span class=\"w_v8\"><span class=\"v_v8\"><img alt=\"Hepsiburada\" src=\"https://cdn.akakce.com/im/m6/12088.svg?27102026\" style=\"background: none; opacity: 1; min-height: unset; min-width: unset;\" loading=\"lazy\"/>/bkmkitap</span> </span></span></li><li><span><span class=\"pb_v8\"><span class=\"pt_v8 \">162<i>,00 TL</i></span> <em class=\"n_uk_v8\">+49,90 TL kargo</em> </span><span class=\"bt_v8\"><b>Satıcıya Git</b> </span><span class=\"w_v8\"><span class=\"pn_v8\">Otoliz</span> <span class=\"vds_v8\">Gerçek indirimler için Amazon'a bak</span> </span><span class=\"w_v8\"><span class=\"stock_v8\">Stokta </span> <span class=\"bd_v8\" style=\"opacity:0;\">Son güncelleme: <i>13 dakika önce</i> </span></span><span class=\"w_v8\"><span class=\"v_v8\"><img alt=\"Amazon Türkiye\" src=\"https://cdn.akakce.com/im/m6/10001.svg?27102026\" style=\"background: none; opacity: 1; min-height: unset; min-width: unset;\" loading=\"lazy\"/>/BKMKİTAP</span> </span></span></li><li><span><span class=\"pb_v8\"><span class=\"pt_v8 \">177<i>,65 TL</i></span> <em class=\"n_uk_v8\">+49,90 TL kargo</em> </span><span class=\"bt_v8\"><b>Satıcıya Git</b> </span><span class=\"w_v8\"><span class=\"pn_v8\">Otoliz</span> <span class=\"vds_v8\">Maximum ile 3.000 TL ve Üzeri Alışverişe 350 TL Pazaramapuan</span> </span><span class=\"w_v8\"><span class=\"stock_v8\">Stokta  3 adet</span> <span class",
+  "gecmis_parca": " i:before,.ff_v8>span>label>input,.ff_v9 .pf_iw button:after,.ff_v9 span>label>input,.ff_v9>b.fl-ac::after,.ff_v9>span.fpl_v9 a:before,.ff_v9>span.fpl_v9 i:before,.fg_i i,.filter_m_w .fm-hc,.filters_wrapper span>button:after,.filters_wrapper span>button:before,.fl_w li .im,.fpv .pf_iw button:after,.graph_table td .gray::before,.graph_table td .green::before,.graph_table td .red::before,.graph_w #pf_w_v8>b:after,.graph_w .spt_v8 label:nth-of-type(5):before,.hamburger_menu_wrapper .hMenuItem.alr:before,.hpl_cw section.hpl_v9 .pra_v9:before,.hpl_cw:has(.bnr_txt) section.hpl_v9 .hpl_head i:after,.hpl_head+.btn_tum.btn_arr:after,.hpl_v9 .f_v8,.hpl_v9.wnl_v8 .hpl_head i.hpl_btn_u:after,.ibu-c>h2 a:after,.imgContent_no::before,.listModal .listCb label>input,.lmb_v8>button:before,.lmb_v9>button:before,.lmbs_v8 a>i,.lmbs_v9 a>i,.lms_v8 a:before,.lms_v8 b:before,.lmt_v8 button,.mobile_hamburger_menu_wrapper .hMenuItem.alr:before,.mrs .t,.ntf_t b:after,.paf-f>label>input[type=radio],.pd_v8 .pdi_v8 .ui_w_v8 li a:before,.pg_v9 span .bt_v8 b:after,.pl_v8 .bt_v8.n_url b:after,.pl_v9 .bt_v8.n_url b:after,.pl_v9 .ps_v9 i::before,.pl_v9 li .bell:before,.pl_v9 span.ufo_v8:before,.pl_v9.pgl_v9 li a::before,.pl_v9.pgl_v9 li span.iC::before,.pl_v9.pgl_v9 li span::before,.pp_v8 a.pt_v8:after,.pp_v8 span.iC.pt_v8:after,.qv_v9 .db_v9 i::before,.rcm_v8:before,.rw_v8 .hpl_v9 .pra_v9:before,.rw_v8 .v_banner>.v_banner_l+a:after,.rw_v8 h2.hbtt a:after,.s_all label>input,.s_cb,.search-clear,.sort_btn::before,.stl_v9.cam_hpl li a::before,.stl_v9.cam_hpl li span.iC::before,.sy_v8:before,.ucb_v9:after,.uf_crd>.uf_m:after,.ufo_v8:before,.ufs:before,.v_banner_l>li>a i.hg_date:before,.vd_best_prices span,.w_v8 .pa_t li i.g::before,.w_v8 .pa_t li i.gri::before,.w_v8 .pa_t li i.r::before,.wbb_v8>b>a::after,.",
+  "cozulen_link": {
+   "magaza": "Hepsiburada",
+   "link": "https://www.hepsiburada.com/sapiens-yayinlari-otoliz-p-HBCV00002F3NA2?magaza=bkmkitap",
+   "son": "https://www.hepsiburada.com/sapiens-yayinlari-otoliz-p-HBCV00002F3NA2?magaza=bkmkitap"
+  },
+  "ok": true,
+  "sure": 0.2
+ },
+ "akakce_otomatik": {
+  "sonuc": [
+   {
+    "ad": "QCY T13 Pro ANC TWS Kulak İçi Bluetooth Kulaklık",
+    "url": "https://www.akakce.com/bluetooth-kulaklik/en-ucuz-qcy-t13-pro-anc-tws-kulak-ici-fiyati,1570101079.html"
+   },
+   {
+    "ad": "QCY T13 ANC TWS Kulak İçi Bluetooth Kulaklık",
+    "url": "https://www.akakce.com/bluetooth-kulaklik/en-ucuz-qcy-t13-anc-tws-kulak-ici-fiyati,791806148.html"
+   },
+   {
+    "ad": "QCY T13 Pro ANC TWS Kulak İçi Siyah Bluetooth Kulaklık",
+    "url": "https://www.akakce.com/bluetooth-kulaklik/en-ucuz-qcy-t13-pro-anc-tws-kulak-ici-siyah-fiyati,1595313537.html"
+   },
+   {
+    "ad": "QCY T13 Pro ANC TWS Kulak İçi Lacivert Bluetooth Kulaklık",
+    "url": "https://www.akakce.com/bluetooth-kulaklik/en-ucuz-qcy-t13-pro-anc-tws-kulak-ici-lacivert-fiyati,1595313511.html"
+   },
+   {
+    "ad": "QCY T13 ANC TWS Siyah Kulak İçi Bluetooth Kulaklık",
+    "url": "https://www.akakce.com/bluetooth-kulaklik/en-ucuz-qcy-t13-anc-tws-siyah-kulak-ici-fiyati,791806162.html"
+   }
+  ],
+  "ok": true,
+  "sure": 0.2
+ },
+ "hepsiburada_arama": {
+  "durum": 200,
+  "uzunluk": 3256259,
+  "yontem": "kart",
+  "urun": 10,
+  "redux_ust": [
+   "abTestState",
+   "accountState",
+   "authorState",
+   "bannerState",
+   "brandState",
+   "brandsState",
+   "campaignState",
+   "cartState",
+   "categoryState",
+   "cmsComponentState",
+   "customerState",
+   "dictionaryState",
+   "errorState",
+   "experimentState",
+   "featureToggleState",
+   "filterState",
+   "footerState",
+   "googleAdUnitsState",
+   "homePageComponentsState",
+   "hydraEngineState",
+   "hydraHomePageComponentsState",
+   "landingPageState",
+   "loadState",
+   "merchantState",
+   "merchantsState",
+   "modalState",
+   "pendingState",
+   "productState",
+   "searchState",
+   "seoState",
+   "shoppingAssistantState",
+   "staticPageState",
+   "studentDiscountState",
+   "tagState",
+   "userAgentState",
+   "voltranState"
+  ],
+  "redux_listeler": [
+   {
+    "yol": "voltranState/fragmentsMap/99/ProductList/seoState/boostedFacets",
+    "adet": 5,
+    "anahtarlar": [
+     "attribute",
+     "key",
+     "name",
+     "values"
+    ],
+    "ornek": "{\"name\": \"Marka\", \"key\": \"markalar\", \"attribute\": \"Brand\", \"values\": [{\"displayName\": \"JBL\", \"value\": \"jbl\", \"urlValue\": \"\", \"itemCount\": -1, \"boostType\": \"TopPopularFilterValue\", \"mordorValue\": \"JBL\", \"href\": \"\", \"urlForRedirection\": \"\", \"urlForParams\": \"\", \"title\": \"\", \"description\": \"\", \"icon\": \"\"}, {\"displayName\": \"Xiaomi\", \"value\": \"xiaomi\", \"urlValue\": \"\", \"itemCount\": -1, \"boostType\": \"TopPopularFilterValue\", \"mordorValue\": \"Xiaomi\", \"href\": \"\", \"urlForRedirection\": \"\", \"urlForParams\": \"\", \"title\": \"\", \"description\": \"\", \"icon\": \"\"}, {\"displayName\": \"Samsung\", \"value\": \"samsung\", \"urlValue\": \"\", \"itemCount\": -1, \"boostType\": \"TopPopularFilterValue\", \"mordorValue\": \"Samsung\", \"href\": \"\", \"urlForRedirection\": \"\", \"urlForParams\": \"\", \"title\": \"\", \"description\": \"\", \"icon\": \"\"}, {\"displayName\": \"Huawei\", \"value\": \"huawei\", \"urlValue\": \"\", \"itemCount\": -1, \"boostType\": \"PopularFilterValue\", \"mordorValue\": \"Huawei\", \"href\": \"\", \"urlForRedirection\": \"\", \"urlForParams\": \"\", \"title\": \"\", \"description\": \"\", \"icon\": \"\"}, {\"displayName\": \"Anker\", \"value\": \"anker\", \"urlValue\": \"\", \"itemCount\": -1, \"boostType\": \"PopularFilterValue\", \"mordorValue\": \"Anker\", \"href\": \"\", \"urlForRedirection\": \"\", \"urlForParams\": \"\", \"title\": \"\", \"description\": \"\", \"icon\": \"\"}]}"
+   }
+  ],
+  "ornek": [
+   {
+    "kaynak": "hepsiburada",
+    "anahtar": "hb:HBC0000IOFSWY",
+    "no": "HBC0000IOFSWY",
+    "ad": "Apple AirPods 5",
+    "marka": "",
+    "url": "https://www.hepsiburada.com/airpods-5-pm-HBC0000IOFSWY",
+    "resim": "https://productimages.hepsiburada.net/s/777/222-222/110002133344011.jpg",
+    "fiyat": 8998.4,
+    "liste_fiyat": 8998.4,
+    "puan": null,
+    "yorum": null,
+    "kargo_bedava": null,
+    "dusuk_gun": null,
+    "dusuk_fiyat": null,
+    "dusuk_yuzde": null
+   },
+   {
+    "kaynak": "hepsiburada",
+    "anahtar": "hb:HBC0000700VEO",
+    "no": "HBC0000700VEO",
+    "ad": "Apple Airpods 4. Nesil (MXP63TU/A)",
+    "marka": "",
+    "url": "https://www.hepsiburada.com/apple-airpods-4-nesil-mxp63tu-a-pm-HBC0000700VEO",
+    "resim": "https://productimages.hepsiburada.net/s/777/222-222/110000773211682.jpg",
+    "fiyat": 6788.33,
+    "liste_fiyat": 6788.33,
+    "puan": null,
+    "yorum": null,
+    "kargo_bedava": null,
+    "dusuk_gun": null,
+    "dusuk_fiyat": null,
+    "dusuk_yuzde": null
+   }
+  ],
+  "isaretler": {
+   "reduxStore": true,
+   "application/ld+json": false,
+   "productCard": true,
+   "__NEXT_DATA__": false,
+   "VOLTRAN": false,
+   "voltran": true,
+   "product-card": false,
+   "ItemList": false,
+   "hermes": false
+  },
+  "buyuk_scriptler": [
+   846,
+   935,
+   1374,
+   3603,
+   4920,
+   2444811
+  ],
+  "urun_parca": "nler\"><div class=\"productListContent-pXUkO4iHa51o_17CBibU\"><ul class=\"productListContent-frGrtf5XrVXRwJ05HUfU productListContent-rEYj2_8SETJUeqNhyzSm\" id=\"1\"><li class=\"productListContent-zAP0Y5msy8OHn5z7T_K_\" id=\"i0\" type=\"comfort\"><article class=\"productCard-module_article__HJ97o\"><div class=\"productCard-module_productCardRoot__Yf7qs\"><a title=\"Anker Soundcore R50i TWS Bluetooth Kablosuz Kulaklık Siyah - IOS ve Android Uyumlu - A3949 (Anker Türkiye Garantili)\" target=\"_blank\" href=\"/anker-soundcore-r50i-tws-bluetooth-kablosuz-kulaklik-siyah-ios-ve-android-uyumlu-a3949-anker-turkiye-garantili-p-HBCV000049D0S5\" class=\"productCardLink-module_productCardLink__GZ3eU\"><div class=\"imageArea-module_imageAreaRoot__yHbkj imageArea-module_comfort__AuPNk\"><div class=\"grid-module_carouselGrid__fONYn\"><div style=\"width:25%\"></div><div style=\"width:25%\"></div><div style=\"width:25%\"></div><div style=\"width:25%\"></div></div><div class=\"hbImageView-module_hbImageViewRoot__1ADyK\"><picture><source class=\"hbImageView-module_hbImage__Ca3xO\" type=\"image/webp\" srcSet=\"https://productimages.hepsiburada.net/s/404/222-222/110000429711421.jpg/format:webp 1x\"/><img alt=\"Anker Soundcore R50i TWS Bluetooth Kablosuz Kulaklık Siyah - IOS ve Android Uyumlu - A3949 (Anker Türkiye Garantili)\" class=\"hbImageView-module_hbImage__Ca3xO\" src=\"https://productimages.hepsiburada.net/s/404/222-222/110000429711421.jpg\" aria-hidden=\"true\" loading=\"eager\" decoding=\"sync\"/></picture><noscript><img alt=\"\" src=\"https://pro",
+  "ok": true,
+  "sure": 2.3
+ },
+ "hepsiburada_sayfa": {
+  "durum": 200,
+  "url": "https://www.hepsiburada.com/airpods-5-pm-HBC0000IOFSWY",
+  "uzunluk": 845317,
+  "redux": true,
+  "urun_anahtarlari": [
+   "aiBasedShipmentDay",
+   "availableWarehouses",
+   "badges",
+   "banners",
+   "barcode",
+   "brand",
+   "brandId",
+   "buyboxOrder",
+   "campaignIds",
+   "campaignNote",
+   "catalogName",
+   "categories",
+   "combinedVariants",
+   "consumerFinanceTagList",
+   "dealOfTheDay",
+   "definitionId",
+   "definitionName",
+   "energyClassBadge",
+   "expends",
+   "formattedMaximumPriceOfListing",
+   "formattedMinimumPriceOfListing",
+   "hasMoreListings",
+   "hasVariants",
+   "inStockDate",
+   "installmentBox",
+   "isAdultProduct",
+   "isBundle",
+   "isCampaignParticipationClosed",
+   "isClosedProduct",
+   "isFashionProduct",
+   "isInStock",
+   "isPreOrder",
+   "isProductLive",
+   "isShowPriceRangeOfListings",
+   "jetDeliveryCities",
+   "layoutId",
+   "listingId",
+   "listings",
+   "mainProductTagList",
+   "media",
+   "merchant",
+   "merchantCity",
+   "merchantCountry",
+   "merchantId",
+   "merchantName",
+   "minimumPurchasableQuantity",
+   "name",
+   "nonTransferable",
+   "numberOfInstallments",
+   "paymentTag",
+   "priceBaseVariantList",
+   "prices",
+   "productId",
+   "quantity",
+   "reviews",
+   "rootBuyingCategoryList",
+   "rootCategoryList",
+   "shipmentDay",
+   "shipmentInformation",
+   "shippingProfileId",
+   "sku",
+   "slugName",
+   "stockInformation",
+   "tagList",
+   "taxVatRate",
+   "unitPrice",
+   "variantDisplayTypes",
+   "variants",
+   "winnerFreight"
+  ],
+  "varyant_ornek": "{\"variants\": [{\"isDefault\": true, \"formattedPrice\": \"8.998,40\", \"urlName\": \"apple-airpods-5\", \"name\": \"Apple AirPods 5\", \"sku\": \"HBCV0000IOFSX3\", \"properties\": [{\"name\": \"Renk\", \"displayName\": \"Renk\", \"isShowPrice\": false, \"valueObject\": {\"actualValue\": \"Beyaz\"}}], \"price\": 8998.4, \"thumbnail\": \"https://productimages.hepsiburada.net/s/777/80/110002133344011.jpg\", \"thumbnailNotFormatted\": \"https://productimages.hepsiburada.net/s/777/{size}/110002133344011.jpg\", \"isMarketplaceVariant\": false, \"isInStock\": true, \"isPreOrder\": false, \"genderVariantClassification\": \"\", \"winnerFreight\": 0.07, \"url\": \"https://www.hepsiburada.com/apple-airpods-5-p-HBCV0000IOFSX3\", \"thumbnailWidth\": 1500, \"thumbnailHeight\": 1416, \"barcode\": \"0195951378992\", \"barcodes\": [\"0195951378992\"]}]}",
+  "cozuldu": true,
+  "detay": {
+   "ad": "AirPods 5",
+   "marka": "Apple",
+   "fiyat": 8998.4,
+   "liste_fiyat": 9499.0,
+   "puan": 4.7,
+   "yorum": 159,
+   "satici": "VATAN BİLGİSAYAR",
+   "satici_puani": 9.3,
+   "kargo_bedava": false,
+   "stokta": true,
+   "cinsiyet": "",
+   "kategori": "Bluetooth Kulaklıklar",
+   "resim": "https://productimages.hepsiburada.net/s/777/1500/110002133344011.jpg",
+   "kupon_fiyat": null,
+   "beden_adi": "",
+   "beden_tipi": "",
+   "moda": false
+  },
+  "bedenler": [],
+  "redux_parca": "v>\n        \n          <script type=\"mime/invalid\" id=\"reduxStore\">\n            {\"accountState\":{\"userInfo\":{\"cartCount\":0},\"areAdultImagesVisible\":false},\"productState\":{\"product\":{\"brand\":\"Apple\",\"brandId\":\"apple\",\"sku\":\"HBCV0000IOFSX3\",\"productId\":\"HBC0000IOFSWY\",\"barcode\":\"0195951378992\",\"name\":\"AirPods 5\",\"slugName\":\"apple-airpods-5\",\"listingId\":\"9c359b09-c5bf-428d-9145-bde44f980718\",\"merchantName\":\"VATAN BİLGİSAYAR\",\"merchantId\":\"e82ae592-6ae6-4d89-85f2-f82137421f36\",\"merchantCity\":\"İSTANBUL\",\"merchantCountry\":\"TÜRKİYE\",\"aiBasedShipmentDay\":\"\",\"nonTransferable\":false,\"stockInformation\":{\"isInStock\":true,\"inStockDate\":null,\"warehouseId\":\"BIRINCIL\"},\"shipmentInformation\":{\"howManyDaysToShipment\":2,\"cutOffTime\":12,\"freeShipping\":false,\"fastShipping\":false},\"shippingProfileId\":\"09ec9bdd-4bc3-4446-bb90-c94099d7ddbd\",\"shipmentDay\":2,\"minimumPurchasableQuantity\":0,\"winnerFreight\":0.07,\"prices\":[{\"formattedPrice\":\"9.499,00\",\"value\":9499,\"currency\":0,\"discountRate\":0},{\"formattedPrice\":\"8.998,40\",\"value\":8998.4,\"currency\":0,\"discountRate\":5}],\"unitPrice\":null,\"isFashionProduct\":false,\"media\":[{\"url\":\"https://productimages.hepsiburada.net/s/777/{size}/110002133344011.jpg\",\"height\":1416,\"width\":1500,\"showOrder\":1,\"maxZoomSize\":1500,\"isZ",
+  "ok": true,
+  "sure": 0.9
+ },
+ "hepsiburada_giyim": {
+  "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV00000ZN5L9",
+  "arama_urun": 36,
+  "bedenler": [
+   {
+    "deger": "S",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV00000ZN5L9"
+   },
+   {
+    "deger": "M",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-polar-sweatshirt-standart-fit-anti-pilling-soguk-gecirmez-ozellikli-p-HBV00000ZN5LA"
+   },
+   {
+    "deger": "XL",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV00000ZN5L8"
+   },
+   {
+    "deger": "2XL",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV00000ZN5L7"
+   },
+   {
+    "deger": "L",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV00000ZN5LB"
+   },
+   {
+    "deger": "3XL",
+    "stok": true,
+    "fiyat": 788.22,
+    "url": "https://www.hepsiburada.com/altinyildiz-classics-erkek-siyah-anti-pilling-tuylenme-yapmayan-standart-fit-dik-yaka-soguk-gecirmez-polar-sweatshirt-p-HBV0000135ELN"
+   }
+  ],
+  "varyant_alanlari": {
+   "variants": "[{\"isDefault\": false, \"formattedPrice\": \"682,34\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\", \"name\": \"Altınyıldız Classics Erkek Gri Anti-pilling Tüylenme Yapmayan Standart Fit Dik Bato Yaka Soğuk Geçirmez Polar Sweatshirt\", \"sku\": \"HBCV00003ZRY41\", \"properties\": [{\"name\": \"Renk\", \"displayName\": \"Renk\", \"isShowPrice\": true, \"valueObject\": {\"actualValue\": \"Gri Melanj\"}}, {\"name\": \"Beden\", \"displayName\": \"Beden\", \"isShowPrice\": false, \"valueObject\": {\"actualValue\": \"XL\"}}], \"price\": 682.34, \"thumbnail\": \"https://productimages.hepsiburada.net/s/777/80/110001278142044.jpg\", \"thumbnailNotFormatted\": \"https://productimages.hepsiburada.net/s/777/{size}/110001278142044.jpg\", \"isMarketplaceVariant\": true, \"isInStock\": true, \"isPreOrder\": false, \"genderVariantClassification\": \"man\", \"winnerFreight\": 1.75, \"url\": \"https://www.hepsiburada.com/altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt-p-HBCV00003ZRY41\", \"thumbnailWidth\": 1000, \"thumbnailHeight\": 1500, \"barcode\": \"8683689683966\", \"barcodes\": [\"8683689683966\"]}, {\"isDefault\": false, \"formattedPrice\": \"682,34\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\", \"name\": \"Altınyıldız Classics Erkek Gri Anti-pilling Tüylenme Yapmayan Standart Fit Dik Bato Yaka Soğuk Geçirmez Polar Sweatshirt\", ",
+   "variantDisplayTypes": "[{\"name\": \"Renk\", \"variantType\": \"withimage\", \"variantShape\": \"rectangle\"}, {\"name\": \"Beden\", \"variantType\": \"withoutimage\", \"variantShape\": \"square\"}]",
+   "combinedVariants": "[[{\"name\": \"Renk\", \"value\": \"Gri Melanj\", \"sku\": \"HBCV00003ZRY41\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\"}, {\"name\": \"Beden\", \"value\": \"XL\", \"sku\": \"HBCV00003ZRY41\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\"}], [{\"name\": \"Renk\", \"value\": \"Gri Melanj\", \"sku\": \"HBCV00003ZRY40\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\"}, {\"name\": \"Beden\", \"value\": \"2XL\", \"sku\": \"HBCV00003ZRY40\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\"}], [{\"name\": \"Renk\", \"value\": \"Gri Melanj\", \"sku\": \"HBCV00003ZRY43\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-polar-sweatshirt-uzun-kol\"}, {\"name\": \"Beden\", \"value\": \"M\", \"sku\": \"HBCV00003ZRY43\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-polar-sweatshirt-uzun-kol\"}], [{\"name\": \"Renk\", \"value\": \"Gri Melanj\", \"sku\": \"HBCV00003ZRY42\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\"}, {\"name\": \"Beden\", \"value\": \"S\", \"sku\": \"HBCV00003ZRY42\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-di",
+   "priceBaseVariantList": "[{\"name\": \"Renk\", \"isShowPrice\": true, \"properties\": [{\"name\": \"Gri Melanj\", \"sku\": \"HBCV00003ZRY42\", \"urlName\": \"altinyildiz-classics-erkek-gri-anti-pilling-tuylenme-yapmayan-standart-fit-dik-bato-yaka-soguk-gecirmez-polar-sweatshirt\", \"isMarketplaceVariant\": true, \"genderVariantClassification\": \"man\", \"price\": 682.34, \"winnerFreight\": 1.75, \"isSelected\": false, \"isNoCombinationVariant\": false, \"isInStock\": true, \"isPreOrder\": false, \"thumbnailInformation\": {\"url\": \"https://productimages.hepsiburada.net/s/777/80/110001278142044.jpg\", \"notFormattedUrl\": \"https://productimages.hepsiburada.net/s/777/{size}/110001278142044.jpg\", \"height\": 1500, \"width\": 1000}, \"barcode\": \"8683689683959\", \"formattedPrice\": \"682,34\"}, {\"name\": \"Sarı\", \"sku\": null, \"urlName\": null, \"isMarketplaceVariant\": false, \"genderVariantClassification\": null, \"price\": null, \"winnerFreight\": 0, \"isSelected\": false, \"isNoCombinationVariant\": true, \"isInStock\": false, \"isPreOrder\": false, \"thumbnailInformation\": {\"url\": \"https://productimages.hepsiburada.net/s/777/80/110000784576911.jpg\", \"notFormattedUrl\": \"https://productimages.hepsiburada.net/s/777/{size}/110000784576911.jpg\", \"height\": 1500, \"width\": 1000}, \"barcode\": null, \"formattedPrice\": null}, {\"name\": \"Lacivert\", \"sku\": \"HBV0000135ELV\", \"urlName\": \"altinyildiz-classics-erkek-lacivert-polar-sweatshirt-uzun-kol-anti-pilling-tuylenme-yapmayan\", \"isMarketplaceVariant\": true, \"genderVariantClassification\": \"man\", \"price\": 729.4, \"winnerFreight\": 1.75, \"isSe"
+  },
+  "ok": true,
+  "sure": 5.9
+ }
+}
