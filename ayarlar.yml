@@ -18,7 +18,7 @@ en_az_indirim: 20
 gecmis_ay: 6
 
 # Fiyat o dönemin en düşüğünden en fazla yüzde kaç yukarıda olabilir.
-tolerans: 5
+tolerans: 10
 
 # Bir ürünün 6 aylık geçmişi bulunamazsa, eldeki en uzun geçmişe
 # (en az 30 gün) göre karar verilsin mi? Mesajda bu durum yazar.

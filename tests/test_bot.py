@@ -127,7 +127,7 @@ class SahteIstemci:
                 {"text": "Logitech G102 Oyuncu Mouse", "action": {"type": "p", "url": "/mouse/en-ucuz-g102,999.html"}}]}]}}), url)
         if ",999.html" in url:
             return Cevap(ak_urun_html([("Hepsiburada", "640,00", "https://www.hepsiburada.com/g102-p-HBC0000ABC")],
-                                      [(_tarih(200), "1.100"), (_tarih(90), "600"), (_tarih(60), "1.150")],
+                                      [(_tarih(200), "1.100"), (_tarih(90), "540"), (_tarih(60), "1.150")],
                                       "Logitech G102"), url)
         if "hepsiburada.com/ara" in url:
             ld = {"@type": "ItemList", "itemListElement": [{"item": {
