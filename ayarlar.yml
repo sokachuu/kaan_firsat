@@ -194,6 +194,6 @@ kadin_cocuk_urunlerini_gizle: true
 
 # Her turda ne kadar bakılsın (siteleri yormamak için küçük tut).
 tarama:
-  arama_sayisi: 6         # her turda kaç arama kelimesi (sırayla döner)
+  arama_sayisi: 10        # her turda kaç arama kelimesi (sırayla döner)
   akakce_sayfa: 6         # her turda Akakçe listesinden kaç sayfa
   dogrulama_sayisi: 16    # her turda en fazla kaç ürün sayfası açılsın

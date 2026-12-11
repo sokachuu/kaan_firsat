@@ -220,6 +220,15 @@ def test_beden_kontrolu():
     d = {"bedenler": [{"deger": "36/32", "stok": True}], "kategori": "Giyim/Jean"}
     assert R.beden_kontrol(d, "Erkek Slim Jean Pantolon", b)[:2] == (True, "36/32")
     assert R.beden_kontrol({"bedenler": [{"deger": "Tek Ebat", "stok": True}]}, "Powerbank", b)[:2] == (None, "")
+    # giyim olmayan ürünlerde kapasite, top numarası gibi seçenekler beden sayılmaz
+    d = {"bedenler": [{"deger": "32 GB", "stok": True}, {"deger": "64 GB", "stok": True}],
+         "kategori": "Elektronik/Bilgisayar/USB Bellek"}
+    assert R.beden_kontrol(d, "SanDisk Ultra 64 GB USB Bellek", b)[:2] == (None, "")
+    d = {"bedenler": [{"deger": "4", "stok": True}, {"deger": "5", "stok": True}], "kategori": "Spor/Futbol Topu"}
+    assert R.beden_kontrol(d, "Adidas Futbol Topu", b)[:2] == (None, "")
+    # kategorisi tanınmasa da harf bedeni olan ürünlerde beden yine aranır
+    d = {"bedenler": [{"deger": "M", "stok": True}, {"deger": "XL", "stok": False}], "kategori": "Spor/Fitness"}
+    assert R.beden_kontrol(d, "Fitness Eldiveni", b)[0] is False
 
 
 def test_hepsiburada_bedenleri_ayni_renk():

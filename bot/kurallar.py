@@ -55,15 +55,33 @@ def kabul_bedenleri(tur, ad, bedenler_ayari):
     return kabul
 
 
+def _beden_gibi(degerler):
+    """Seçenekler giyim/ayakkabı bedenine benziyor mu (S, XL, 43, 43 1/3, 36/32)?
+    Kapasite (64 GB), ağırlık (10 kg), top numarası (5) gibi seçenekler beden sayılmaz."""
+    for x in degerler:
+        s = beden_sade(x)
+        if s in HARF_BEDENLER:
+            continue
+        m = re.fullmatch(r"(\d{2})(\.\d|1/3|2/3)?(/L?\d{2})?", s)
+        if m and 24 <= int(m.group(1)) <= 62:
+            continue
+        return False
+    return bool(degerler)
+
+
 def beden_kontrol(detay, ad, bedenler_ayari):
     """-> (durum, açıklama, eşleşen varyantlar).
     durum: None = beden yok/gerekmez, True = bedenin stokta, False = yok."""
-    varyantlar = [v for v in (detay or {}).get("bedenler") or [] if v.get("deger")]
+    detay = detay or {}
+    varyantlar = [v for v in detay.get("bedenler") or [] if v.get("deger")]
     tek = [v for v in varyantlar if sade(v["deger"]) in ("tek ebat", "standart", "std", "tek beden")]
     if not varyantlar or len(tek) == len(varyantlar):
         return None, "", []
-    tur = beden_turu(ad, (detay or {}).get("kategori", ""), (detay or {}).get("beden_adi", ""),
-                     [v["deger"] for v in varyantlar])
+    degerler = [v["deger"] for v in varyantlar]
+    # Giyim/ayakkabı değilse seçenekler kapasite, ağırlık, ölçü gibi şeylerdir; beden aranmaz.
+    if not giyim_mi(ad, detay.get("kategori", ""), detay.get("moda")) and not _beden_gibi(degerler):
+        return None, "", []
+    tur = beden_turu(ad, detay.get("kategori", ""), detay.get("beden_adi", ""), degerler)
     kabul = {_ana_beden(beden_sade(b)) for b in kabul_bedenleri(tur, ad, bedenler_ayari)}
     if not kabul:
         return None, "", []
