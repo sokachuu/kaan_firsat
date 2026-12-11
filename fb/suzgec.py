@@ -33,7 +33,9 @@ def fb_ile_ilgili(baslik, ozet=""):
 def elenme_nedeni(oge, yasakli_kelimeler=()):
     """Haber gönderilmeyecekse nedenini, gönderilecekse None döner."""
     baslik, ozet = oge.get("baslik", ""), oge.get("ozet", "")
-    if not oge.get("fb_akisi") and not fb_ile_ilgili(baslik, ozet):
+    # Genel spor akışlarında takım adı başlıkta geçmeli; yalnızca özette geçen haberler
+    # çoğunlukla lig toplu haberleridir (fikstür, puan durumu).
+    if not oge.get("fb_akisi") and not fb_ile_ilgili(baslik):
         return "Fenerbahçe ile ilgili değil"
     s = sade(baslik + " " + (ozet or "")[:300])
     brans = next((b for b in DIGER_BRANSLAR if _gecer(s, b)), None)

@@ -75,6 +75,8 @@ def test_suzgec():
     assert e({"baslik": "Sarı-lacivertliler Kadıköy'de", "ozet": ""}) is None
     assert "ilgili değil" in e({"baslik": "Galatasaray kazandı", "ozet": "Cimbom 3 puanı aldı"})
     assert "ilgili değil" in e({"baslik": "Kamp için şarjlı el feneri önerileri", "ozet": ""})
+    assert "ilgili değil" in e({"baslik": "Süper Lig'de 15. hafta fikstürü", "ozet": "Zirvede Fenerbahçe ve Galatasaray..."})
+    assert e({"baslik": "Takım kampa girdi", "ozet": "Fenerbahçe...", "fb_akisi": True}) is None
     assert "futbol dışı" in e({"baslik": "Fenerbahçe Beko, Real Madrid'i yendi", "ozet": ""})
     assert "futbol dışı" in e({"baslik": "Fenerbahçe kazandı", "ozet": "THY EuroLeague'de sarı-lacivertliler..."})
     assert "futbol dışı" in e({"baslik": "Fenerbahçe Medicana set vermedi", "ozet": ""})
