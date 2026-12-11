@@ -124,6 +124,8 @@ class Calisma:
             log("Telegram güncellemeleri alınamadı:", e)
             return
         log(f"Telegram: {len(gelenler)} yeni mesaj")
+        if self.sahip is None and not gelenler:
+            self.bot_bilgisi()
         for g in gelenler:
             self.durum.v["tg_offset"] = g["update_id"] + 1
             m = g.get("message") or {}
@@ -161,6 +163,18 @@ class Calisma:
                 A.kaydet(self.belge, AYAR_DOSYASI)
                 self.belge, self.ayar, self.ayar_hatalari = A.yukle(AYAR_DOSYASI)
             self.gonder(cevap)
+
+    def bot_bilgisi(self):
+        """Sahip henüz yokken botun kimliğini kayda yazar (doğru botun anahtarı girilmiş mi görmek için)."""
+        try:
+            ben = self.tg.api("getMe") or {}
+            wh = self.tg.api("getWebhookInfo") or {}
+            log(f"Telegram botu: @{ben.get('username')} ({ben.get('first_name')}) | "
+                f"webhook: {'VAR' if wh.get('url') else 'yok'} — bota Başlat (/start) yazılması bekleniyor")
+            if wh.get("url"):
+                self.tg.api("deleteWebhook")
+        except TelegramHatasi as e:
+            log("Telegram bot bilgisi alınamadı:", e)
 
     def durum_metni(self):
         v = self.durum.v

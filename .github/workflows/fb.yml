@@ -1,10 +1,7 @@
 name: Fenerbahçe Haber Botu
 
 on:
-  # Fırsat botunun her turu bittiğinde (yaklaşık yarım saatte bir) çalışır.
-  workflow_run:
-    workflows: ["Fırsat Botu"]
-    types: [completed]
+  # Fırsat botunun zamanlayıcısı her turda (yaklaşık yarım saatte bir) bu botu da başlatır.
   workflow_dispatch:
     inputs:
       teshis:

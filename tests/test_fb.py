@@ -153,6 +153,9 @@ class SahteTelegram:
     def komut_menusu(self, komutlar):
         pass
 
+    def api(self, yontem, **k):
+        return {"username": "kaan_fb_haber_bot"} if yontem == "getMe" else {}
+
 
 def _komut(metin, uid=42, no=[0]):
     no[0] += 1
