@@ -1,0 +1,1 @@
+"""Fenerbahçe haber botu."""

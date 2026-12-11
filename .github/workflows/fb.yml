@@ -1,0 +1,79 @@
+name: Fenerbahçe Haber Botu
+
+on:
+  # Fırsat botunun her turu bittiğinde (yaklaşık yarım saatte bir) çalışır.
+  workflow_run:
+    workflows: ["Fırsat Botu"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      teshis:
+        description: "Teşhis modu (haber sitelerini test eder)"
+        type: boolean
+        default: false
+  push:
+    branches: [main]
+    paths:
+      - "fb/**"
+      - ".github/workflows/fb.yml"
+
+permissions:
+  contents: write
+
+concurrency:
+  group: fb-haber
+  cancel-in-progress: false
+
+jobs:
+  haber:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - name: Kodu al
+        uses: actions/checkout@v4
+
+      - name: Python kur
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: Gerekli paketleri kur
+        run: pip install -r requirements.txt
+
+      - name: Botun hafızasını geri yükle
+        uses: actions/cache/restore@v4
+        with:
+          path: fb_veri
+          key: fb-durum-${{ github.run_id }}-${{ github.run_attempt }}
+          restore-keys: fb-durum-
+
+      - name: Botu çalıştır
+        env:
+          FB_TELEGRAM_TOKEN: ${{ secrets.FB_TELEGRAM_TOKEN }}
+          TESHIS: ${{ inputs.teshis && '1' || '' }}
+          PYTHONUTF8: "1"
+        run: python -m fb
+
+      - name: Ayar değişikliklerini kaydet
+        if: always()
+        run: |
+          git config user.name "fb-haber-botu"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add fb/ayarlar.yml 2>/dev/null || true
+          if ! git diff --cached --quiet; then
+            git commit -q -m "FB haber botu: ayar güncellemesi"
+            for i in 1 2 3; do
+              if git pull -q --rebase origin main && git push -q origin HEAD:main; then break; fi
+              git rebase --abort 2>/dev/null || true
+              sleep 5
+            done
+          fi
+
+      - name: Botun hafızasını kaydet
+        if: always() && inputs.teshis != true
+        continue-on-error: true
+        uses: actions/cache/save@v4
+        with:
+          path: fb_veri
+          key: fb-durum-${{ github.run_id }}-${{ github.run_attempt }}

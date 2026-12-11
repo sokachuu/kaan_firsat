@@ -1,0 +1,14 @@
+# Fenerbahçe haber botu ayarları.
+# Bu dosyayı GitHub'da elle değiştirebilir ya da Telegram'dan komutlarla güncelleyebilirsin.
+
+# true olursa bot haber göndermez. Telegram: /duraklat ve /devam
+duraklat: false
+
+# Bu saatler arasında gelen haberler bildirim sesi çıkarmadan gelir. Boş bırakılırsa hep sesli gelir.
+sessiz_saatler: "00:00-08:00"
+
+# Bir turda (yaklaşık yarım saatte) en fazla kaç haber gönderilsin. Fazlası sonraki tura kalır.
+tur_basina_en_fazla: 8
+
+# Bu kelimelerden birinin geçtiği haberler gelmez. Telegram: /yasakla kelime ve /yasakkaldir kelime
+yasakli_kelimeler: []
