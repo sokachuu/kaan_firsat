@@ -12,7 +12,7 @@ en_yuksek_fiyat: 2000
 en_dusuk_fiyat: 100
 
 # Ürün normal fiyatına göre en az yüzde kaç ucuz olmalı.
-en_az_indirim: 30
+en_az_indirim: 20
 
 # Fiyat son kaç ayın en düşüğü olmalı.
 gecmis_ay: 6
@@ -108,29 +108,68 @@ aramalar:
     - bluetooth hoparlör
     - mekanik klavye
     - kablosuz mouse
+    - usb bellek
+    - ssd
+    - webcam
+    - usb mikrofon
+    - akıllı bileklik
+    - kablosuz şarj cihazı
   Oyun:
     - oyun kolu
     - oyuncu kulaklığı
     - oyuncu mouse
     - mousepad
+    - oyuncu klavyesi
+    - kulaklık standı
   Giyim:
     - erkek sweatshirt
     - erkek tişört
     - erkek mont
     - erkek eşofman takımı
     - erkek jean pantolon
+    - erkek kazak
+    - erkek hırka
+    - erkek polar
+    - erkek oduncu gömlek
+    - erkek eşofman altı
+    - erkek termal içlik
+    - erkek boxer
   Ayakkabı:
     - erkek spor ayakkabı
     - erkek sneaker
+    - erkek bot
+    - erkek koşu ayakkabısı
+    - erkek yürüyüş ayakkabısı
+    - erkek günlük ayakkabı
   Aksesuar ve bakım:
     - erkek kol saati
     - erkek cüzdan
     - tıraş makinesi
     - erkek parfüm
+    - laptop sırt çantası
+    - erkek güneş gözlüğü
+    - sakal düzeltici
+    - şarjlı diş fırçası
   Spor:
     - dambıl seti
     - spor çantası
     - termos
+    - direnç bandı
+    - barfiks barı
+    - egzersiz matı
+    - futbol topu
+  Outdoor:
+    - kamp sandalyesi
+    - kafa lambası
+    - uyku tulumu
+  Hobi ve ev:
+    - laptop standı
+    - laptop soğutucu
+    - led masa lambası
+    - akülü vidalama
+  Oto:
+    - araç telefon tutucu
+    - araç kamerası
 
 # Başlığında bunlar geçen ürünler gösterilmez.
 yasakli_kelimeler:
