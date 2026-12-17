@@ -515,6 +515,8 @@ def kurum_kaynaklari():
                "https://cte.adalet.gov.tr/Home/TumHaberler/1"),
         Adalet("pgm", "Adalet Bakanlığı Personel Gn. Md.", "Adalet Bakanlığı Personel Genel Müdürlüğü", "pgm",
                "https://pgm.adalet.gov.tr/Home/TumHaberler/1"),
+        Adalet("iidb", "Adalet Bakanlığı İcra İşleri", "Adalet Bakanlığı İcra İşleri Dairesi Başkanlığı", "iidb",
+               "https://iidb.adalet.gov.tr/Home/TumHaberler/1"),
         Ogm("ogm", "Orman Genel Müdürlüğü", "Orman Genel Müdürlüğü", "ogm", "https://www.ogm.gov.tr/tr/duyurular"),
         Msb("msb", "MSB Personel Temin", "Millî Savunma Bakanlığı", "msb",
             "https://personeltemin.msb.gov.tr/AnaSayfa/Teminler"),
@@ -527,7 +529,8 @@ def kurum_kaynaklari():
     ]
 
 
-_GRUPLAR = [("cte", r"ceza (?:ve )?(?:tevkif|infaz)|cezaev"), ("pgm", r"adalet bakanlig"),
+_GRUPLAR = [("cte", r"ceza (?:ve )?(?:tevkif|infaz)|cezaev"), ("iidb", r"icra (?:kati[pb]|daire|isleri)"),
+            ("pgm", r"adalet bakanlig"),
             ("ogm", r"orman genel mudurlug"),
             ("egm", r"emniyet genel mudurlug"), ("jandarma", r"jandarma"), ("sahil", r"sahil guvenlik"),
             ("msb", r"milli savunma bakanlig")]

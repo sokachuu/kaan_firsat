@@ -192,6 +192,20 @@ def saat_bul(metin):
 _ARALIK = re.compile(r"^[\s\])]*(?:\([^)]{0,25}\))?\s*(?:[-–—]|ile|ilâ|ila|/)\s*(?:saat[^\d]{0,5}[\d.:]+\s*[-–]?\s*)?[\[(]?$")
 
 
+_CUMLE_SONU = re.compile(r"(?<=[a-zçğıöşü)\]”’])\.\s+(?=[A-ZÇĞİÖŞÜ“])")
+_BASKA_TARIH = re.compile(r"hak kazan|sinav (?:yer|tarih|gun)|sonuc|itiraz|yayi[nm]lan|ilan edil|teslim|\bkura|sozlu")
+
+
+def _basvuru_tarihi_mi(satir, yer):
+    """Tarih, başvurunun mu yoksa sınav yeri/sonuç ilanı gibi başka bir işin mi tarihi (aynı cümleye bakılır)."""
+    bas = max([m.end() for m in _CUMLE_SONU.finditer(satir) if m.end() <= yer], default=0)
+    son = min([m.start() for m in _CUMLE_SONU.finditer(satir) if m.start() >= yer], default=len(satir))
+    s = sade(satir[bas:son])
+    if not _BASKA_TARIH.search(s):
+        return True
+    return re.search(r"basvur|muracaat|is ?gucu talep|iskur", s) is not None and not re.search(r"basvuru\w* (?:sonuc|degerlendir)", s)
+
+
 def son_basvuru(satirlar, tablolar=(), bugun=None):
     """Son başvuru gününü bulur: -> (date, saat) ya da (None, None)."""
     adaylar = []        # (öncelik, date, saat)
@@ -228,6 +242,8 @@ def son_basvuru(satirlar, tablolar=(), bugun=None):
         # aralık: "14.12.2026 – 29.12.2026", "... ile ... tarihleri arasında"
         for (t1, _, e1), (t2, b2, e2) in zip(ts, ts[1:]):
             ara = satir[e1:b2]
+            if not _basvuru_tarihi_mi(satir, b2):
+                continue
             if t2 >= t1 and (t2 - t1).days <= 60 and (_ARALIK.match(ara) or _ARALIK.match(ara.lower())):
                 ekle(2, t2, satir[e2:e2 + 60])
             elif t2 >= t1 and (t2 - t1).days <= 60 and re.search(r"başla", _kucuk(satir[e1:b2])) \
@@ -235,13 +251,13 @@ def son_basvuru(satirlar, tablolar=(), bugun=None):
                 ekle(2, t2, satir[e2:e2 + 60])
         # "16-21 Aralık 2026 tarihleri arasında"
         for t, b, e in ts:
-            if re.search(r"(?<!\d)\d{1,2}\s?[-–]\s?$", satir[:b]) and (
+            if _basvuru_tarihi_mi(satir, b) and re.search(r"(?<!\d)\d{1,2}\s?[-–]\s?$", satir[:b]) and (
                     re.match(r"\s*tarihleri aras", satir[e:e + 30]) or re.search(r"basvuru tarih", s)):
                 ekle(2, t, satir[e:e + 60])
         # "... 18 Aralık 2026 tarihi saat 16.00'ya kadar uzatılmıştır / yapılacaktır"
-        for t, _, e in ts:
+        for t, b, e in ts:
             kuyruk = _kucuk(satir[e:e + 75])
-            if re.match(r"(?:[^.;]|(?<=\d)\.(?=\d)){0,55}?(?:kadar|mesai bitimi|mesai saati)", kuyruk) \
+            if _basvuru_tarihi_mi(satir, b) and re.match(r"(?:[^.;]|(?<=\d)\.(?=\d)){0,55}?(?:kadar|mesai bitimi|mesai saati)", kuyruk) \
                     and "teslim" not in kuyruk and not re.search(r"ücret|öde", _kucuk(satir[e:e + 110])):
                 ekle(3 if "uzat" not in kuyruk else 0, t, satir[e:e + 45])
     if not adaylar:

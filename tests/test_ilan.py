@@ -72,6 +72,17 @@ def test_son_basvuru_tablodan_ve_odeme_gunu_karismaz():
                         "29 Aralık 2026 tarihine kadar ödenmesi gerekir."])[0] == date(2026, 12, 28)
 
 
+def test_sinav_gunleri_son_basvuru_sanilmaz():
+    satirlar = ["Başvurular Kariyer Kapısı üzerinden yapılacak olup, adaylar 07.06.2026 ila 22.06.2026 tarihi saat "
+                "23:59:59’a kadar başvuruları gerçekleştireceklerdir.",
+                "Uygulamalı sınava girmeye hak kazananlar ile sınav yerleri 16.07.2026 – 20.07.2026 tarihleri arasında "
+                "komisyonların sitesinde yayınlanacaktır. Hakkı elde edemeyen başvuru sahiplerine bildirim yapılmaz.",
+                "Başvuru sonuçları 24.07.2026 – 28.07.2026 tarihleri arasında ilan edilecektir."]
+    assert son_basvuru(satirlar) == (date(2026, 6, 22), "23:59")
+    assert son_basvuru(["İş gücü taleplerimiz 14.12.2026-18.12.2026 tarihleri arasında İŞKUR’da yayımlanacaktır. "
+                        "Başvuru yapmak isteyen adaylar e-Şube'yi kullanır."])[0] == date(2026, 12, 18)
+
+
 def test_maddeler():
     assert len(maddeler("1- Lise mezunu olmak. 2- En az (B) sınıfı ehliyet. 3- 14.12.2026 tarihinde")) == 3
     assert maddeler("\uf0b7 Birinci madde \uf0b7 İkinci madde") == ["Birinci madde", "İkinci madde"]
@@ -193,6 +204,39 @@ def test_genel_kontenjan_secilir_tekrarlar_kadro_sayilmaz():
     (k, s), = ilani_degerlendir(i, profil(), True)
     assert (k.ad, k.adet, k.taban, s.durum) == ("Zabıt kâtibi", 5259, 70.0, "uygun")
     assert N.oncelikli_mi(i) == "katip" and N.grup_bul(i) == "pgm"
+
+
+def test_yeni_ilanin_basligi_alttaki_listede_de_gecer():
+    baslik = "Sözleşmeli Zabıt Kâtibi Alımı İlanı"
+    dip = f"<h3>Son Duyurular</h3><p>{baslik}</p><p>29 Ekim Töreni</p><p>Duyuru Arşivi</p><p>Ankara</p>"
+    i = duyuru_coz(f"<p>Menü</p><h1>{baslik}</h1>" + ZABIT + dip, "z", "u", baslik, "Adalet Bakanlığı", "pgm")
+    (k, s), = ilani_degerlendir(i, profil(), True)
+    assert (k.ad, k.adet, s.durum, i.son_gun) == ("Zabıt kâtibi", 5259, "uygun", SON)
+    assert "29 Ekim" not in i.genel
+
+
+def test_siralama_onceligi_dogru_kadroya_yazilir():
+    oncelik = "<p>{} mezunları en yüksek puan alan adaydan başlamak üzere sıralanacaktır. Diğer adaylar ise bu " \
+              "sıralamayı takiben kendi aralarında sıralanacaktır.</p>"
+    kat = ("<p>İlan edilen sayının on katı aday uygulamalı sınava çağrılır.</p>"
+           "<p>En fazla doğru kelime yazanlardan üç katı aday sözlü sınava çağrılır.</p>")
+    for metin, var in ((oncelik.format("Hukuk fakültesi, adalet alanı"), True),
+                       (oncelik.format("Ceza infaz ve güvenlik hizmetleri programı"), False)):
+        i = duyuru_coz(ZABIT + kat + metin, "z", "u", "Zabıt Kâtibi Alımı", "Adalet Bakanlığı", "pgm")
+        uyan = [x for x in ilani_degerlendir(i, profil(), True) if x[1].durum != "elendi"]
+        C.Calisma.ek_bilgi(i, uyan, profil(), "pgm")
+        assert any("adalet ve hukuk mezunları" in b for b in i.ozel["bilgi"]) is var
+        assert not any("Gardiyanlıkta" in b for b in i.ozel["bilgi"])
+        assert secim_yontemi(i).endswith("(önce kontenjanın 10, sonra 3 katı)")
+
+
+def test_icra_katibi_ilani_tekrar_sayilmaz():
+    """Aynı gün biten adliye ve icra kâtibi alımları iki ayrı ilandır."""
+    icra = Ilan("1", "u", baslik="Sözleşmeli İcra Kâtibi Personel İstihdamı Sınav İlanı", kurum="Adalet Bakanlığı")
+    assert N.alim_duyurusu_mu(icra.baslik) and N.oncelikli_mi(icra) == "katip" and N.grup_bul(icra) == "iidb"
+    assert baslik_kadrosu(icra.baslik).ad == "İcra Kâtibi"
+    assert not N.alim_duyurusu_mu("Sözleşmeli İcra Kâtipliği Uygulamalı Sınav Metinleri ve Değerlendirme Kriterleri")
+    assert not N.alim_duyurusu_mu("2026 Yılı Açıktan İcra Müdür ve İcra Müdür Yardımcılığı Sınav İlanı")
 
 
 def test_baslikta_tek_kadro_ve_il_dagilimi():

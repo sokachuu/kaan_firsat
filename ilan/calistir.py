@@ -304,9 +304,18 @@ class Calisma:
         if re.search(r"uc dakikada(?: \w+){0,8} doksan kelime", s):
             kim = ", ".join(k.ad for k, _ in uyanlar if re.search(r"uc dakikada(?: \w+){0,8} doksan kelime",
                                                                   sade(k.metin)))
-            bilgi.append((f"{kim}: " if kim else "") + "bilgisayarda 3 dakikada en az 90 doğru kelime yazma sınavı var")
+            bilgi.append((f"{kim}: bilgisayarda" if kim else "Bilgisayarda")
+                         + " 3 dakikada en az 90 doğru kelime yazma sınavı var")
         if re.search(r"sadece bir unvan icin|birden fazla adalet komisyonuna|farkli komisyona birden fazla basvuru", s):
             bilgi.append("Yalnızca bir ünvana ve bir yere başvurabiliyorsun; fazlası hepsini geçersiz yapıyor")
+        adlar = sade(" ".join(k.ad for k, _ in uyanlar))
+        for kim, kadro, mezun in (("Gardiyanlıkta ceza infaz", "infaz ve koruma", "ceza infaz ve guvenlik hizmetleri"),
+                                  ("Kâtiplikte adalet ve hukuk", "katib", "hukuk fakultesi")):
+            if kadro in adlar and any(mezun in s[max(0, m.start() - 450):m.start()]
+                                      for m in re.finditer("diger adaylar ise bu siralamayi takiben", s)):
+                bilgi.append(f"{kim} mezunları sıralamada öne geçiyor" + (
+                    ". Genel kontenjanı ayrı verilen yerlerde bu öncelik yok; hangileri olduğu ilanın Ek-1 listesinde "
+                    "yazıyor" if "kontenjan grubu icin ayri" in s else ""))
         pay = il_kontenjani(ilan, profil.il)
         if pay:
             bilgi.append(f"{profil.il} kontenjanı: {pay}")
