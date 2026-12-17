@@ -10,6 +10,8 @@ from pathlib import Path
 
 from cryptography.fernet import Fernet, InvalidToken
 
+from bot.ortak import sade
+
 from .profil import Profil
 
 ILAN_TUTMA = 120 * 86400       # görülen ilanlar 120 gün hatırlanır
@@ -59,8 +61,14 @@ class Durum:
     def biliniyor(self, kaynak, kimlik):
         return f"{kaynak}:{kimlik}" in self.v["ilan"]
 
-    def isaretle(self, kaynak, kimlik, karar, an=None):
-        self.v["ilan"][f"{kaynak}:{kimlik}"] = {"d": karar, "t": int(an or time.time())}
+    def isaretle(self, kaynak, kimlik, karar, kurum="", an=None):
+        self.v["ilan"][f"{kaynak}:{kimlik}"] = {"d": karar, "t": int(an or time.time()), "k": sade(kurum)[:90]}
+
+    def uymayan_kurum_mu(self, kurum, an=None):
+        """Bu kurumun son iki ayda şartları tutmayan bir ilanı görülmüş mü (süre uzatımı onunla ilgilidir)."""
+        an, kurum = an or time.time(), sade(kurum)
+        return any(kurum in x.get("k", "") for x in self.v["ilan"].values()
+                   if kurum and x.get("d") in ("elendi", "ust", "gecmis") and an - x.get("t", 0) < 60 * 86400)
 
     def yeniden_bak(self):
         """Bilgiler değişince: şartı tutmadığı için elenmiş ilanlar yeniden değerlendirilsin."""

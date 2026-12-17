@@ -1,6 +1,7 @@
 """Sayfa metnini satırlara, tablolara, maddelere ve tarihlere ayıran yardımcılar."""
 import re
 from datetime import date
+from urllib.parse import quote
 
 from bs4 import BeautifulSoup
 
@@ -108,6 +109,11 @@ _MADDE = re.compile(
 def maddeler(metin):
     """Şart metnini maddelere böler: '1- ... 2- ...', '- ...', cümleler."""
     return [m for m in (duz(p) for p in _MADDE.split(metin or "")) if len(m) > 2]
+
+
+def temiz_url(url):
+    """Adresteki boşluk ve Türkçe harfleri kodlar; Telegram düğmesi boşluklu adresi kabul etmez."""
+    return quote((url or "").strip(), safe="%/:=&?~#+!$,;'@()*[]-._")
 
 
 _YENI_MADDE = re.compile(r"^(?:\(?\d{1,2}\s?[.)-]|\(?[a-zçğıöşü]\s?[.)-]|[IVX]{1,4}\s?[.)-]|[A-ZÇĞİÖŞÜ]\s?[.)-]|"

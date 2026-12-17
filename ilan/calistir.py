@@ -79,7 +79,14 @@ class Calisma:
         if butonlar:
             veri["reply_markup"] = {"inline_keyboard": [[{"text": y, "url": u}] for y, u in butonlar]}
         try:
-            self.tg.api("sendMessage", **veri)
+            try:
+                self.tg.api("sendMessage", **veri)
+            except TelegramHatasi as e:
+                if not butonlar or not re.search(r"button|url", str(e), re.I):
+                    raise
+                veri.pop("reply_markup")           # düğmedeki adres kabul edilmediyse bağlantı yazıyla gider
+                veri["text"] += "\n\n" + "\n".join(html_kacis(u) for _, u in butonlar)
+                self.tg.api("sendMessage", **veri)
             time.sleep(0.6)
             return True
         except TelegramHatasi as e:
@@ -188,7 +195,7 @@ class Calisma:
                 log("Süre doldu, kalan ilanlar sonraki tura kaldı.")
                 return False
             if kaynak.kod != "iskur" and ust_duzey_mi(o.baslik):
-                self.durum.isaretle(kaynak.kod, o.kimlik, "ust")
+                self.durum.isaretle(kaynak.kod, o.kimlik, "ust", o.baslik)
                 continue
             self.sayac["yeni"] += 1
             try:
@@ -198,7 +205,7 @@ class Calisma:
                 continue
             karar = self.ilani_isle(kaynak, o, ilan)
             if karar:
-                self.durum.isaretle(kaynak.kod, o.kimlik, karar)
+                self.durum.isaretle(kaynak.kod, o.kimlik, karar, ilan.kurum if ilan else "")
         return True
 
     def ilan_acilmadi(self, kaynak, oge, hata):
@@ -313,12 +320,12 @@ class Calisma:
                 neden = f"Daha önce gönderdiğim ilan iptal edildi: {acik['baslik']}"
             else:
                 neden = f"Daha önce gönderdiğim ilanda düzeltme yapıldı: {acik['baslik']}"
-        elif uzatma_mi(ilan.baslik):
+        elif uzatma_mi(ilan.baslik) and not self.durum.uymayan_kurum_mu(ilan.kurum):
             neden = ("Bu alımın başvuru süresi uzatılmış. İlk ilan yayından kalktığı için kadrolarını göremiyorum; "
                      "lise mezunu alıp almadığına Kariyer Kapısı'ndan bak.")
         else:
             return "ust"
-        metin, butonlar = M.belirsiz_mesaji(ilan, neden)
+        metin, butonlar = M.belirsiz_mesaji(ilan, neden, etiket="🔁 <b>İLAN DEĞİŞTİ</b>" if acik else None)
         return "gonderildi" if self._say(self.gonder(metin, butonlar)) else None
 
     def _say(self, oldu):
@@ -330,7 +337,8 @@ class Calisma:
             return None
         yakin = ilan.son_gun is not None and (ilan.son_gun - date.today()).days <= 2
         self.durum.acik_ekle({
-            "k": f"{kaynak.kod}:{oge.kimlik}", "baslik": M.baslik_yaz(ilan.baslik), "url": ilan.url, "kadro": kadro, "d": durumu,
+            "k": f"{kaynak.kod}:{oge.kimlik}", "baslik": M.baslik_yaz(ilan.baslik), "url": ilan.url, "kadro": kadro,
+            "d": durumu,
             "son": ilan.son_gun.isoformat() if ilan.son_gun else None, "saat": ilan.son_saat,
             "kurum": sade(ilan.kurum), "hatirlatildi": yakin})
         if imza:

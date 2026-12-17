@@ -10,7 +10,7 @@ from bot.telegram import TelegramHatasi
 from ilan import asker, calistir as C, kaynaklar as N, mesaj as M
 from ilan.durum import Durum
 from ilan.kurallar import boy_kilo_sartlari, ehliyet_siniflari, ilani_degerlendir, secim_yontemi
-from ilan.metin import maddeler, son_basvuru, tarihler
+from ilan.metin import maddeler, son_basvuru, tarihler, temiz_url
 from ilan.profil import Profil, guncelle
 from ilan.sartlar import Ilan, baslik_kadrosu, duyuru_coz, il_kontenjani, ilan_gov_coz, taban_oku
 
@@ -471,6 +471,26 @@ def test_baglanilamayan_makinede_beklenmez(monkeypatch):
     assert sayac == [("ornek.gov.tr", 443)] * 2                # ilk istekte iki kez denenir, sonra vazgeçilir
 
 
+def test_bozuk_adres_mesaji_engellemez(ortam):
+    assert temiz_url("https://x.gov.tr/ilan/1/gazi universitesi-(silahlı)?a=1&b=%20") == \
+        "https://x.gov.tr/ilan/1/gazi%20universitesi-(silahl%C4%B1)?a=1&b=%20"
+    ilanlar, tg, tur = ortam
+    tg.yaz("/start")
+    tg.yaz(BILGI)
+    tur()
+    asil = tg.api
+
+    def secici(yontem, **v):
+        if v.get("reply_markup"):
+            raise TelegramHatasi("Bad Request: BUTTON_URL_INVALID")
+        return asil(yontem, **v)
+    tg.api = secici
+    tg.giden.clear()
+    ilanlar["1"] = _uygun()
+    tur()
+    assert len(tg.giden) == 1 and tg.giden[0]["text"].endswith("https://x/1")
+
+
 def test_acilmayan_ilan_digerlerini_durdurmaz(ortam):
     ilanlar, tg, tur = ortam
     tg.yaz("/start")
@@ -492,7 +512,25 @@ def test_sure_uzatimi_onceki_ilanla_eslesir(ortam):
                                                baslik="Süre Uzatımı İlanı"))
     tg.giden.clear()
     c = tur()
-    assert "süresi uzatıldı" in tg.giden[0]["text"] and c.durum.v["acik"][0]["son"] == yeni.isoformat()
+    assert "İLAN DEĞİŞTİ" in tg.giden[0]["text"] and "süresi uzatıldı" in tg.giden[0]["text"]
+    assert c.durum.v["acik"][0]["son"] == yeni.isoformat()
+
+
+def test_sure_uzatimi_uymayan_ilaninsa_gonderilmez_bilinmiyorsa_gonderilir(ortam):
+    ilanlar, tg, tur = ortam
+    tg.yaz("/start")
+    tg.yaz(BILGI)
+    b, html = _uygun()
+    ilanlar["1"] = (b, html.replace("en az 60", "en az 85"))
+    tur()
+    tg.giden.clear()
+    govde = f"<p>ilanının başvuru süresi {SON:%d.%m.%Y} tarihine kadar uzatılmıştır.</p>"
+    ilanlar["2"] = ("Süre Uzatımı İlanı", sayfa(govde, baslik="Süre Uzatımı İlanı"))
+    tur()
+    assert tg.giden == []
+    ilanlar["3"] = ("Süre Uzatımı İlanı", sayfa(govde, baslik="Süre Uzatımı İlanı", kurum="BAŞKA BAKANLIK"))
+    tur()
+    assert len(tg.giden) == 1 and "KONTROL ET" in tg.giden[0]["text"]
 
 
 def test_hatirlatma_ve_haftalik(ortam):

@@ -4,7 +4,7 @@ from datetime import date
 
 from bot.ortak import html_kacis, kisalt, sade
 
-from .metin import gun_yaz
+from .metin import gun_yaz, temiz_url
 from .sartlar import ad_duzelt
 
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
@@ -83,8 +83,8 @@ def ilan_mesaji(ilan, uyanlar, oncelik=None, bugun=None):
     return _kirp(satirlar), _butonlar(ilan)
 
 
-def belirsiz_mesaji(ilan, neden, oncelik=None, bugun=None):
-    satirlar = [ETIKET.get(oncelik) or "🔎 <b>KONTROL ET</b>", f"<b>{html_kacis(baslik_yaz(ilan.baslik))}</b>"]
+def belirsiz_mesaji(ilan, neden, oncelik=None, bugun=None, etiket=None):
+    satirlar = [etiket or ETIKET.get(oncelik) or "🔎 <b>KONTROL ET</b>", f"<b>{html_kacis(baslik_yaz(ilan.baslik))}</b>"]
     if ilan.kurum and sade(ilan.kurum)[:12] not in sade(ilan.baslik):
         satirlar.append(html_kacis(ad_duzelt(ilan.kurum)))
     satirlar += ["", html_kacis(neden), "", son_gun_satiri(ilan.son_gun, ilan.son_saat, bugun)]
@@ -92,9 +92,9 @@ def belirsiz_mesaji(ilan, neden, oncelik=None, bugun=None):
 
 
 def _butonlar(ilan):
-    b = [("📄 Resmî ilanı aç", ilan.url)]
+    b = [("📄 Resmî ilanı aç", temiz_url(ilan.url))]
     if ilan.ozel.get("kilavuz"):
-        b.append(("📘 Kılavuzu aç", ilan.ozel["kilavuz"]))
+        b.append(("📘 Kılavuzu aç", temiz_url(ilan.ozel["kilavuz"])))
     return b
 
 
@@ -112,7 +112,7 @@ def liste_mesaji(acik, baslik, bugun=None):
         gun = date.fromisoformat(a["son"]) if a.get("son") else None
         kalan = f"{gun.day}.{gun.month:02d} ({kalan_gun(gun, bugun)})" if gun else "son gün okunamadı"
         isaret = {"uygun": "🟢", "notlu": "🟡", "belirsiz": "🔎"}.get(a.get("d"), "•")
-        satirlar.append(f"{isaret} <a href=\"{html_kacis(a['url'])}\">{html_kacis(kisalt(a['baslik'], 90))}</a>\n"
+        satirlar.append(f"{isaret} <a href=\"{html_kacis(temiz_url(a['url']))}\">{html_kacis(kisalt(a['baslik'], 90))}</a>\n"
                         f"     {html_kacis(kisalt(a.get('kadro') or '', 80))} · {kalan}")
     return "\n\n".join(satirlar)
 
