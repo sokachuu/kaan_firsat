@@ -14,6 +14,7 @@ import time
 from dataclasses import dataclass, field
 from datetime import date, timedelta
 from urllib.parse import urljoin, urlparse
+from urllib.robotparser import RobotFileParser
 
 from curl_cffi import requests as creq
 
@@ -30,6 +31,10 @@ UA = ("Mozilla/5.0 (compatible; IlanTakipBotu/1.0; kisisel ilan takibi; "
 
 class AgHatasi(Exception):
     pass
+
+
+class AgYasak(AgHatasi):
+    """Site bu adresi robots.txt ile botlara kapatmış."""
 
 
 @dataclass
@@ -52,6 +57,22 @@ class Ag:
         self.bekleme = bekleme
         self._son = {}
         self._acik = {}
+        self._robots = {}
+
+    def _izinli_mi(self, url):
+        """Sitenin robots.txt dosyasında botlara kapattığı adres açılmaz."""
+        ev = urlparse(url).hostname or ""
+        if ev not in self._robots:
+            kurallar = RobotFileParser()
+            try:
+                r = self.oturum.get(f"https://{ev}/robots.txt", headers={"User-Agent": UA}, timeout=(12, 30))
+            except Exception as e:
+                raise AgHatasi(f"{ev}: robots.txt okunamadı ({type(e).__name__})")
+            duz_metin = r.status_code == 200 and "<html" not in r.text[:500].lower()
+            kurallar.parse(r.text.splitlines() if duz_metin else [])
+            self._robots[ev] = kurallar
+        if not self._robots[ev].can_fetch("IlanTakipBotu", url):
+            raise AgYasak(f"{ev}: site bu adresi botlara kapatmış")
 
     def _bagli_mi(self, url):
         """GitHub her turu başka bir makinede çalıştırır; bazı siteler bazı makinelere hiç cevap vermez.
@@ -71,6 +92,7 @@ class Ag:
 
     def _sirasini_bekle(self, url):
         self._bagli_mi(url)
+        self._izinli_mi(url)
         ev = urlparse(url).hostname or ""
         gecen = time.time() - self._son.get(ev, 0)
         if gecen < self.bekleme:
@@ -373,6 +395,8 @@ class Duyuru:
         ilan.ozel["kilavuz"] = adres
         try:
             metin = asker.pdf_metni(ag.dosya(adres))
+        except AgYasak:
+            ilan.ozel["kilavuz_kapali"], metin = True, ""
         except Exception:
             metin = ""
         if askerlik_isi:

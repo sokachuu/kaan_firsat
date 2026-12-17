@@ -260,6 +260,12 @@ class Calisma:
         if uzatma_mi(ilan.baslik) or re.search(r"^(?:duzeltme|iptal) ilani", sade(ilan.baslik)):
             return self.duzeltme_isle(kaynak, oge, ilan)
 
+        if ilan.ozel.get("kilavuz_kapali"):
+            metin, butonlar = M.belirsiz_mesaji(
+                ilan, "Şartları kılavuzda yazıyor. Site o dosyayı botlara kapattığı için okuyamadım; "
+                      "aşağıdaki düğmeden açıp kendin bak.", oncelik)
+            return self.ilani_gonder(kaynak, oge, ilan, metin, butonlar, "belirsiz", "Şartları kılavuzda", imza)
+
         profil = self.durum.profil
         if "asker" in ilan.ozel:
             sonuclar = [(k, asker.degerlendir(ilan.ozel["asker"], profil)) for k in ilan.kadrolar]

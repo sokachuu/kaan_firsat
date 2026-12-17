@@ -491,6 +491,60 @@ def test_bozuk_adres_mesaji_engellemez(ortam):
     assert len(tg.giden) == 1 and tg.giden[0]["text"].endswith("https://x/1")
 
 
+class SahteOturum:
+    """robots.txt'i /kurumlar altını kapatan site."""
+    def __init__(self):
+        self.istekler = []
+
+    def _cevap(self, url):
+        self.istekler.append(url)
+        metin = "User-agent: *\nDisallow: /kurumlar\n" if url.endswith("/robots.txt") else "<p>sayfa</p>"
+        return type("R", (), {"status_code": 200, "text": metin, "content": b"pdf", "headers": {}})()
+
+    def get(self, url, **k):
+        return self._cevap(url)
+
+    def request(self, yontem, url, **k):
+        return self._cevap(url)
+
+
+def test_sitenin_botlara_kapattigi_dosya_acilmaz(monkeypatch):
+    monkeypatch.setattr(N.Ag, "_bagli_mi", lambda self, url: None)
+    ag = N.Ag(bekleme=0)
+    ag.oturum = SahteOturum()
+    assert ag.sayfa("https://x.gov.tr/duyurular") == "<p>sayfa</p>"
+    with pytest.raises(N.AgYasak):
+        ag.dosya("https://x.gov.tr/kurumlar/x/kilavuz.pdf")
+    assert ag.oturum.istekler == ["https://x.gov.tr/robots.txt", "https://x.gov.tr/duyurular"]
+
+
+def test_kilavuzu_kapali_alim_yine_de_haber_verilir(ortam, monkeypatch):
+    ilanlar, tg, tur = ortam
+
+    class Kurum(N.Icisleri):
+        def liste(self, ag, biliniyor=None, tam=False):
+            return [N.Oge("k1", "2027 Yılı Uzman Erbaş Temini", "https://x.gov.tr/uzman-erbas", self.kod, BUGUN,
+                          self.kurum)], True
+
+    class Ag:
+        def sayfa(self, url):
+            return '<h1>2027 Yılı Uzman Erbaş Temini</h1><a href="/kurumlar/KILAVUZ.pdf">Başvuru Kılavuzu</a>'
+
+        def dosya(self, url):
+            raise N.AgYasak("x.gov.tr: site bu adresi botlara kapatmış")
+    k = Kurum("jsga", "Jandarma", "Jandarma Genel Komutanlığı", "jandarma", "https://x.gov.tr/duyurular")
+    asil = k.oku
+    k.oku = lambda ag, o: asil(Ag(), o)
+    monkeypatch.setattr(C, "kurum_kaynaklari", lambda: [k])
+    tg.yaz("/start")
+    tg.yaz(BILGI)
+    tg.giden.clear()
+    tur()
+    m = next(g for g in tg.giden if "Uzman Erbaş" in g["text"])
+    assert "botlara kapattığı için okuyamadım" in m["text"]
+    assert m["reply_markup"]["inline_keyboard"][1][0]["url"] == "https://x.gov.tr/kurumlar/KILAVUZ.pdf"
+
+
 def test_acilmayan_ilan_digerlerini_durdurmaz(ortam):
     ilanlar, tg, tur = ortam
     tg.yaz("/start")
