@@ -1,0 +1,343 @@
+"""İlan botunun bir turu: komutları işler, resmî siteleri tarar, uygun ilanları Telegram'a gönderir.
+
+Depo ve çalışma kayıtları herkese açık olduğu için buradaki hiçbir log satırı kişisel bilgi, gönderilen ilanın
+adı ya da elenme nedeni içermez; yalnızca sayılar yazılır.
+"""
+import os
+import re
+import time
+from datetime import date, datetime
+from pathlib import Path
+
+from bot.ortak import TR_SAAT, html_kacis, log, sade, simdi
+from bot.telegram import Telegram, TelegramHatasi
+
+from . import asker
+from . import komutlar as K
+from . import mesaj as M
+from .durum import Durum
+from .kaynaklar import (Ag, AgHatasi, IlanGov, Iskur, grup_bul, kurum_kaynaklari, oncelikli_mi, ust_duzey_mi,
+                        uzatma_mi)
+from .kurallar import ilani_degerlendir, lise_gecer_mi, secim_yontemi
+from .sartlar import Ilan
+
+KOK = Path(__file__).resolve().parent.parent
+VERI = KOK / "ilan_veri"
+TARAMA_ARALIGI = 50 * 60            # siteler en sık 50 dakikada bir taranır
+TAM_TARAMA = 20 * 3600              # günde bir kez listenin tamamı gezilir
+TUR_SINIRI = 14 * 60                # bir tur en fazla bu kadar sürer; kalanlar sonraki tura kalır
+HATA_UYARISI = 24                   # bir site bu kadar tur üst üste okunamazsa haber verilir
+
+
+def sessiz_mi(an=None):
+    return (an or simdi()).hour < 8
+
+
+class Calisma:
+    def __init__(self, veri=VERI, ag=None, tg=None, token=None):
+        self.token = token if token is not None else os.environ.get("ILAN_TELEGRAM_TOKEN", "").strip()
+        self.ag = ag or Ag()
+        self.tg = tg or (Telegram(self.token) if self.token else None)
+        self.durum = Durum(veri, self.token)
+        self.basla = time.time()
+        self.sayac = {"yeni": 0, "gonderilen": 0, "elenen": 0}
+
+    # ------------------------------------------------------------ ana akış
+    def calistir(self):
+        if not self.tg:
+            log("ILAN_TELEGRAM_TOKEN tanımlı değil; bot çalışmadan çıkıyor. (GitHub > Settings > Secrets)")
+            return
+        self.durum.yukle()
+        try:
+            self.komutlari_isle()
+            if self.sahip is None:
+                log("Bot sahibi henüz yok; bota Başlat (/start) yazılması bekleniyor.")
+            elif self.durum.profil.eksikler():
+                log("Bilgiler henüz girilmemiş; tarama yapılmadı.")
+            elif self.durum.v.get("duraklat"):
+                log("Bot duraklatılmış.")
+            else:
+                if time.time() - self.durum.v.get("son_tarama", 0) >= TARAMA_ARALIGI:
+                    self.tara()
+                else:
+                    log("Son tarama yeni; bu tur yalnızca komutlara bakıldı.")
+                self.hatirlat()
+                self.haftalik()
+        finally:
+            self.durum.temizle()
+            self.durum.kaydet()
+            self.ag.kapat()
+        log(f"Bitti: {self.sayac['yeni']} yeni ilana bakıldı, {self.sayac['gonderilen']} mesaj gönderildi.")
+
+    @property
+    def sahip(self):
+        return self.durum.v.get("sahip")
+
+    # ------------------------------------------------------------ Telegram
+    def gonder(self, metin, butonlar=None):
+        veri = {"chat_id": self.sahip, "text": metin, "parse_mode": "HTML", "disable_notification": sessiz_mi(),
+                "link_preview_options": {"is_disabled": True}}
+        if butonlar:
+            veri["reply_markup"] = {"inline_keyboard": [[{"text": y, "url": u}] for y, u in butonlar]}
+        try:
+            self.tg.api("sendMessage", **veri)
+            time.sleep(0.6)
+            return True
+        except TelegramHatasi as e:
+            log("Telegram mesajı gönderilemedi:", e)
+            return False
+
+    def komutlari_isle(self):
+        try:
+            gelenler = self.tg.guncellemeler(self.durum.v.get("tg_offset"))
+        except TelegramHatasi as e:
+            log("Telegram güncellemeleri alınamadı:", e)
+            return
+        log(f"Telegram: {len(gelenler)} yeni mesaj")
+        for g in gelenler:
+            self.durum.v["tg_offset"] = g["update_id"] + 1
+            m = g.get("message") or {}
+            sohbet = m.get("chat") or {}
+            if sohbet.get("type") != "private" or not m.get("text"):
+                continue
+            sid, ad = sohbet.get("id"), (m.get("from") or {}).get("first_name", "")
+            komut, arguman = K.komutu_ayir(m["text"])
+            if self.sahip is None and komut in ("start", "basla"):
+                self.durum.v["sahip"] = sid
+                log("Bot sahibi kaydedildi.")
+                try:
+                    self.tg.komut_menusu(K.MENU)
+                except TelegramHatasi as e:
+                    log("komut menüsü ayarlanamadı:", e)
+                self.gonder(K.hosgeldin(ad, self.durum.profil))
+                continue
+            if sid != self.sahip:
+                if komut in ("start", "basla"):
+                    try:
+                        self.tg.mesaj(sid, "Bu özel bir bottur.")
+                    except TelegramHatasi:
+                        pass
+                continue
+            if komut in ("start", "basla"):
+                self.gonder(K.hosgeldin(ad, self.durum.profil))
+            elif komut is None:
+                self.gonder("Komutların listesi için /yardim yaz.")
+            else:
+                self.gonder(K.isle(komut, arguman, self.durum,
+                                   {"durum": self.durum_metni, "ilanlar": self.ilanlar_metni}))
+
+    def ilanlar_metni(self):
+        acik = self.durum.acik_ilanlar()
+        if not acik:
+            return "Şu an başvurabileceğin açık bir ilan yok. Çıkar çıkmaz yazacağım."
+        return M.liste_mesaji(acik, f"Açık ilanlar ({len(acik)})")
+
+    def durum_metni(self):
+        v = self.durum.v
+        satirlar = ["<b>Durum</b>"]
+        if v.get("son_tarama"):
+            satirlar.append(f"Son tarama: {datetime.fromtimestamp(v['son_tarama'], TR_SAAT):%d.%m %H:%M}")
+        else:
+            satirlar.append("Henüz tarama yapılmadı.")
+        satirlar.append(f"Sana uyan açık ilan: {len(self.durum.acik_ilanlar())}")
+        bozuk = [k["ad"] for k in v["kaynak"].values() if k.get("hata")]
+        satirlar.append("Okunamayan site: " + (html_kacis(", ".join(bozuk)) if bozuk else "yok"))
+        if v["elenme"]:
+            satirlar += ["", "<b>Son 30 günde elenen kadroların nedeni</b>"] + M.elenme_ozeti(v["elenme"])
+        if v.get("duraklat"):
+            satirlar += ["", "⏸ Bot duraklatıldı (/devam ile başlat)"]
+        return "\n".join(satirlar)
+
+    # ------------------------------------------------------------ tarama
+    def sure_doldu(self):
+        return time.time() - self.basla > TUR_SINIRI
+
+    def tara(self):
+        v = self.durum.v
+        tam = time.time() - v.get("son_tam", 0) >= TAM_TARAMA
+        eksiksiz = True
+        for kaynak in kurum_kaynaklari() + [Iskur(), IlanGov()]:
+            if self.sure_doldu():
+                eksiksiz = False
+                break
+            try:
+                tamam = self.kaynagi_isle(kaynak, tam)
+                eksiksiz = eksiksiz and tamam
+                self.kaynak_iyi(kaynak)
+            except (AgHatasi, TelegramHatasi) as e:
+                self.kaynak_kotu(kaynak, e)
+                eksiksiz = eksiksiz and kaynak.kod != "ilangov"
+            except Exception as e:  # bir sitedeki beklenmedik hata diğerlerini durdurmasın
+                self.kaynak_kotu(kaynak, AgHatasi(f"beklenmeyen hata ({type(e).__name__})"))
+            self.durum.kaydet()
+        v["son_tarama"] = int(time.time()) if eksiksiz or not self.sure_doldu() else 0
+        if tam and eksiksiz:
+            v["son_tam"] = int(time.time())
+
+    def kaynagi_isle(self, kaynak, tam):
+        biliniyor = lambda o: self.durum.biliniyor(kaynak.kod, o.kimlik)
+        if kaynak.kod == "iskur":
+            ogeler, _ = kaynak.liste(self.ag, self.durum.profil.il)
+        else:
+            ogeler, _ = kaynak.liste(self.ag, biliniyor, tam)
+        yeni = [o for o in ogeler if not biliniyor(o)]
+        log(f"{kaynak.ad}: listede {len(ogeler)} ilan, {len(yeni)} yeni")
+        for o in yeni:
+            if self.sure_doldu():
+                log("Süre doldu, kalan ilanlar sonraki tura kaldı.")
+                return False
+            if kaynak.kod == "ilangov" and ust_duzey_mi(o.baslik):
+                self.durum.isaretle(kaynak.kod, o.kimlik, "ust")
+                continue
+            self.sayac["yeni"] += 1
+            try:
+                ilan = kaynak.oku(self.ag, o)
+            except AgHatasi as e:          # tek ilan açılmadıysa diğerlerine devam, buna sonra yine bakılır
+                self.ilan_acilmadi(kaynak, o, e)
+                continue
+            karar = self.ilani_isle(kaynak, o, ilan)
+            if karar:
+                self.durum.isaretle(kaynak.kod, o.kimlik, karar)
+        return True
+
+    def ilan_acilmadi(self, kaynak, oge, hata):
+        """Üç denemede de açılmayan alım duyurusunu şartsız olarak haber verir."""
+        k = f"{kaynak.kod}:{oge.kimlik}"
+        n = self.durum.v["acilmayan"][k] = self.durum.v["acilmayan"].get(k, 0) + 1
+        log(f"{kaynak.ad}: bir ilan açılamadı ({hata}); {n}. deneme")
+        if n < 3:
+            return
+        self.durum.v["acilmayan"].pop(k)
+        if kaynak.kod != "ilangov":
+            ilan = Ilan(oge.kimlik, oge.url, baslik=oge.baslik, kurum=oge.kurum, son_gun=oge.ek.get("son"))
+            metin, butonlar = M.belirsiz_mesaji(ilan, "Sayfası bende açılmadı; şartlarına ilandan bak.",
+                                                oncelikli_mi(ilan))
+            self._say(self.gonder(metin, butonlar))
+        self.durum.isaretle(kaynak.kod, oge.kimlik, "acilmadi")
+
+    def kaynak_iyi(self, kaynak):
+        self.durum.v["kaynak"][kaynak.kod] = {"ad": kaynak.ad, "hata": 0}
+
+    def kaynak_kotu(self, kaynak, hata):
+        k = self.durum.v["kaynak"].setdefault(kaynak.kod, {"ad": kaynak.ad, "hata": 0})
+        k["ad"], k["hata"] = kaynak.ad, k.get("hata", 0) + 1
+        log(f"{kaynak.ad}: okunamadı ({hata}); üst üste {k['hata']}. hata")
+        if k["hata"] == HATA_UYARISI:
+            self.gonder(f"⚠️ {html_kacis(kaynak.ad)} sitesini bir gündür okuyamıyorum. Bu sitedeki ilanları "
+                        "kaçırıyor olabilirim; arada kendin de bak.")
+
+    # ------------------------------------------------------------ tek ilan
+    def ilani_isle(self, kaynak, oge, ilan):
+        """İlanı değerlendirip gerekiyorsa gönderir -> karar ('gonderildi', 'elendi', ...) ya da None (sonra dene)."""
+        if ilan is None:
+            return "yok"
+        if ilan.son_gun and ilan.son_gun < date.today():
+            return "gecmis"
+        oncelik = oncelikli_mi(ilan)
+        grup = kaynak.grup or grup_bul(ilan)
+        imza = f"{grup}|{ilan.son_gun}" if grup and ilan.son_gun else None
+        eski = self.durum.v["imza"].get(imza) if imza else None
+        if eski and eski.get("s") != kaynak.kod:
+            return "mukerrer"
+
+        if uzatma_mi(ilan.baslik) or re.search(r"^(?:duzeltme|iptal) ilani", sade(ilan.baslik)):
+            return self.duzeltme_isle(kaynak, oge, ilan)
+
+        profil = self.durum.profil
+        if "asker" in ilan.ozel:
+            sonuclar = [(k, asker.degerlendir(ilan.ozel["asker"], profil)) for k in ilan.kadrolar]
+        else:
+            sonuclar = ilani_degerlendir(ilan, profil, bool(oncelik))
+            ilan.ozel.setdefault("secim", secim_yontemi(ilan))
+        uyanlar = [(k, s) for k, s in sonuclar if s.durum != "elendi"]
+        if uyanlar:
+            metin, butonlar = M.ilan_mesaji(ilan, uyanlar, oncelik)
+            durumu = "notlu" if any(s.durum == "notlu" for _, s in uyanlar) else "uygun"
+            kadro = ", ".join(dict.fromkeys(k.ad for k, _ in uyanlar))
+            return self.ilani_gonder(kaynak, oge, ilan, metin, butonlar, durumu, kadro, imza)
+        if sonuclar:
+            self.durum.elendi_say(sorted({s.nedenler[0][0] for _, s in sonuclar if s.nedenler}))
+            self.sayac["elenen"] += 1
+            if imza:
+                self.durum.v["imza"][imza] = {"s": kaynak.kod, "t": int(time.time()), "d": "elendi"}
+            return "elendi"
+        if oncelik or (not ilan.kadrolar and lise_gecer_mi(ilan)):
+            metin, butonlar = M.belirsiz_mesaji(
+                ilan, "Bu ilandaki kadroları tek tek okuyamadım ama lise mezunu geçiyor. Şartlarına ilandan bak."
+                if not oncelik else "Yeni bir alım duyurusu. Şartlarını okuyamadım, ilandan bak.", oncelik)
+            return self.ilani_gonder(kaynak, oge, ilan, metin, butonlar, "belirsiz", "Şartları ilandan bak", imza)
+        return "ust"
+
+    def duzeltme_isle(self, kaynak, oge, ilan):
+        """Süre uzatımı / düzeltme / iptal: daha önce gönderilmiş ilanla eşleştirir."""
+        kurum = sade(ilan.kurum) or sade(ilan.baslik)
+        acik = next((a for a in self.durum.v["acik"] if a.get("kurum") and a["kurum"] == kurum), None)
+        s = sade(ilan.baslik)
+        if acik:
+            if uzatma_mi(ilan.baslik) and ilan.son_gun:
+                acik["son"], acik["saat"], acik["hatirlatildi"] = ilan.son_gun.isoformat(), ilan.son_saat, False
+                neden = f"Daha önce gönderdiğim ilanın süresi uzatıldı: {acik['baslik']}"
+            elif s.startswith("iptal"):
+                self.durum.v["acik"].remove(acik)
+                neden = f"Daha önce gönderdiğim ilan iptal edildi: {acik['baslik']}"
+            else:
+                neden = f"Daha önce gönderdiğim ilanda düzeltme yapıldı: {acik['baslik']}"
+        elif uzatma_mi(ilan.baslik):
+            neden = ("Bu alımın başvuru süresi uzatılmış. İlk ilan yayından kalktığı için kadrolarını göremiyorum; "
+                     "lise mezunu alıp almadığına Kariyer Kapısı'ndan bak.")
+        else:
+            return "ust"
+        metin, butonlar = M.belirsiz_mesaji(ilan, neden)
+        return "gonderildi" if self._say(self.gonder(metin, butonlar)) else None
+
+    def _say(self, oldu):
+        self.sayac["gonderilen"] += 1 if oldu else 0
+        return oldu
+
+    def ilani_gonder(self, kaynak, oge, ilan, metin, butonlar, durumu, kadro, imza):
+        if not self._say(self.gonder(metin, butonlar)):
+            return None
+        yakin = ilan.son_gun is not None and (ilan.son_gun - date.today()).days <= 2
+        self.durum.acik_ekle({
+            "k": f"{kaynak.kod}:{oge.kimlik}", "baslik": ilan.baslik, "url": ilan.url, "kadro": kadro, "d": durumu,
+            "son": ilan.son_gun.isoformat() if ilan.son_gun else None, "saat": ilan.son_saat,
+            "kurum": sade(ilan.kurum), "hatirlatildi": yakin})
+        if imza:
+            self.durum.v["imza"][imza] = {"s": kaynak.kod, "t": int(time.time()), "d": "gonderildi"}
+        return "gonderildi"
+
+    # ------------------------------------------------------------ hatırlatma ve haftalık özet
+    def hatirlat(self, an=None):
+        an = an or simdi()
+        if not 9 <= an.hour < 22:
+            return
+        yakin = [a for a in self.durum.acik_ilanlar(an.date()) if a.get("son") and not a.get("hatirlatildi")
+                 and (date.fromisoformat(a["son"]) - an.date()).days <= 2]
+        if yakin and self.gonder(M.liste_mesaji(yakin, "⏰ Son günleri yaklaşan ilanlar", an.date())):
+            for a in yakin:
+                a["hatirlatildi"] = True
+
+    def haftalik(self, an=None):
+        an = an or simdi()
+        hafta = f"{an.isocalendar().year}-{an.isocalendar().week}"
+        if an.weekday() != 6 or an.hour < 18 or self.durum.v["hafta"].get("son") == hafta:
+            return
+        sinir = an.timestamp() - 7 * 86400
+        bakilan = sum(1 for x in self.durum.v["ilan"].values() if x.get("t", 0) >= sinir)
+        gonderilen = sum(1 for x in self.durum.v["ilan"].values()
+                         if x.get("t", 0) >= sinir and x.get("d") == "gonderildi")
+        elenen = [x for x in self.durum.v["elenme"] if x[0] >= sinir]
+        satirlar = ["<b>Haftanın özeti</b>", f"{bakilan} yeni ilana baktım, {gonderilen} tanesini sana gönderdim."]
+        if elenen:
+            satirlar += ["", "Lise düzeyinde olup sana uymayanların nedeni:"] + M.elenme_ozeti(elenen, 4)
+        satirlar += ["", f"Şu an açık ilanın: {len(self.durum.acik_ilanlar(an.date()))} (/ilanlar)"]
+        if self.gonder("\n".join(satirlar)):
+            self.durum.v["hafta"]["son"] = hafta
+
+
+def ana():
+    if os.environ.get("TESHIS") == "1":
+        from .teshis import calistir
+        calistir()
+        return
+    Calisma().calistir()

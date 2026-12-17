@@ -12,13 +12,14 @@ permissions:
 jobs:
   deneme:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 20
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-      - run: pip install -q "curl_cffi>=0.7,<1" beautifulsoup4 lxml pypdf
-      - run: python deneme/kesif.py
+      - run: pip install -q -r requirements.txt -r ilan/requirements.txt
+      - run: python -m ilan
         env:
+          TESHIS: "1"
           PYTHONUTF8: "1"

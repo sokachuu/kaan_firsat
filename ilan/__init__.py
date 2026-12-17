@@ -1,0 +1,1 @@
+"""Kamu iş ilanı botu."""

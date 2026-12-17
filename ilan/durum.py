@@ -1,0 +1,88 @@
+"""Botun hafızası. Depo herkese açık olduğu için dosyanın TAMAMI bot anahtarıyla şifrelenir."""
+import base64
+import gzip
+import hashlib
+import json
+import os
+import time
+from datetime import date
+from pathlib import Path
+
+from cryptography.fernet import Fernet, InvalidToken
+
+from .profil import Profil
+
+ILAN_TUTMA = 120 * 86400       # görülen ilanlar 120 gün hatırlanır
+ELENME_TUTMA = 30 * 86400      # "neden elendi" sayımı son 30 günü gösterir
+
+
+def _kilit(token):
+    return Fernet(base64.urlsafe_b64encode(hashlib.sha256(("kamu-ilan:" + token).encode()).digest()))
+
+
+class Durum:
+    def __init__(self, klasor, token):
+        self.klasor = Path(klasor)
+        self.dosya = self.klasor / "durum.bin"
+        self.token = token
+        self.v = {}
+
+    def yukle(self):
+        try:
+            self.v = json.loads(gzip.decompress(_kilit(self.token).decrypt(self.dosya.read_bytes())))
+        except FileNotFoundError:
+            self.v = {}
+        except (InvalidToken, OSError, ValueError):
+            self.v = {}
+        for k, bos in (("ilan", {}), ("acik", []), ("imza", {}), ("kaynak", {}), ("elenme", []), ("hafta", {}),
+                       ("acilmayan", {})):
+            self.v.setdefault(k, bos)
+        return self
+
+    def kaydet(self):
+        self.klasor.mkdir(parents=True, exist_ok=True)
+        gecici = self.dosya.with_suffix(".tmp")
+        ham = gzip.compress(json.dumps(self.v, ensure_ascii=False, separators=(",", ":")).encode())
+        gecici.write_bytes(_kilit(self.token).encrypt(ham))
+        os.replace(gecici, self.dosya)
+
+    # ------------------------------------------------------------ profil
+    @property
+    def profil(self):
+        return Profil.sozlukten(self.v.get("profil"))
+
+    def profil_kaydet(self, profil):
+        self.v["profil"] = profil.sozluk()
+
+    # ------------------------------------------------------------ ilanlar
+    def biliniyor(self, kaynak, kimlik):
+        return f"{kaynak}:{kimlik}" in self.v["ilan"]
+
+    def isaretle(self, kaynak, kimlik, karar, an=None):
+        self.v["ilan"][f"{kaynak}:{kimlik}"] = {"d": karar, "t": int(an or time.time())}
+
+    def yeniden_bak(self):
+        """Bilgiler değişince: şartı tutmadığı için elenmiş ilanlar yeniden değerlendirilsin."""
+        self.v["ilan"] = {k: x for k, x in self.v["ilan"].items() if x.get("d") != "elendi"}
+        self.v["imza"] = {k: x for k, x in self.v["imza"].items() if x.get("d") != "elendi"}
+        self.v["son_tam"] = self.v["son_tarama"] = 0
+
+    def acik_ekle(self, kayit):
+        self.v["acik"] = [a for a in self.v["acik"] if a["k"] != kayit["k"]] + [kayit]
+
+    def acik_ilanlar(self, bugun=None):
+        bugun = (bugun or date.today()).isoformat()
+        return sorted((a for a in self.v["acik"] if not a.get("son") or a["son"] >= bugun),
+                      key=lambda a: a.get("son") or "9999")
+
+    def elendi_say(self, kodlar, an=None):
+        an = int(an or time.time())
+        self.v["elenme"] += [[an, k] for k in kodlar]
+
+    def temizle(self, an=None):
+        an = int(an or time.time())
+        self.v["ilan"] = {k: x for k, x in self.v["ilan"].items() if an - x.get("t", 0) < ILAN_TUTMA}
+        self.v["imza"] = {k: x for k, x in self.v["imza"].items() if an - x.get("t", 0) < ILAN_TUTMA}
+        self.v["elenme"] = [x for x in self.v["elenme"] if an - x[0] < ELENME_TUTMA]
+        sinir = date.fromtimestamp(an - 3 * 86400).isoformat()
+        self.v["acik"] = [a for a in self.v["acik"] if not a.get("son") or a["son"] >= sinir][-200:]
