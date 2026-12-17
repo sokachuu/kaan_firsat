@@ -19,7 +19,7 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt -r ilan/requirements.txt
-      - run: python -m ilan
+      - run: python deneme/pgm.py
         env:
           TESHIS: "1"
           PYTHONUTF8: "1"
