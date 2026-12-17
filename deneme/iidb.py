@@ -1,11 +1,18 @@
 import base64, io, sys, tarfile
 sys.path.insert(0, ".")
 from ilan.kaynaklar import Ag
+from ilan.metin import temiz_url
+from ilan import asker
 ag = Ag(); dosyalar = {}
-for ad, u in [("iidb_0.html", "https://iidb.adalet.gov.tr/Home/SayfaDetay/sozlesmeli-icra-k-tipligi-uygulamali-sinav-metinleri-ve-degerlendirme-kriterleri14072026104802"), ("iidb_1.html", "https://iidb.adalet.gov.tr/Home/SayfaDetay/sozlesmeli-icra-k-tibi-personel-istihdami-sinav-ilani05062026110033")]:
+P = "https://pgm.adalet.gov.tr/Resimler/SayfaDokuman/"
+for ad, u in [("ek1a.txt", P + "5062026121156EK-1-A Zabıt Katibi sayı ve yer bilgileri.pdf"), ("ek1.txt", P + "5062026164814Ek-1 Ünvan, sayı, yer ve kontenjan bilgileri.pdf"),
+              ("osm_basvuru.html", "https://osmaniye.adalet.gov.tr/2026-yili-sozlesmeli-zabit-katipligi-uygulama-sinav-ilani-basvuru-sonuclari"),
+              ("osm_sozlu.html", "https://osmaniye.adalet.gov.tr/2026-yili-sozlesmeli-zabit-katipligi-sozlu-sinava-katilacaklarin-ilani")]:
     try:
-        h = ag.sayfa(u); dosyalar[ad] = h.encode(); print("SAYFA", u, len(h))
-    except Exception as e: print("SAYFA", u, type(e).__name__, e)
+        u = temiz_url(u)
+        h = asker.pdf_metni(ag.dosya(u)) if ad.endswith(".txt") else ag.sayfa(u)
+        dosyalar[ad] = h.encode(); print("SAYFA", ad, len(h))
+    except Exception as e: print("SAYFA", ad, type(e).__name__, e)
 b = io.BytesIO()
 with tarfile.open(fileobj=b, mode="w:xz") as t:
     for ad, icerik in dosyalar.items():
