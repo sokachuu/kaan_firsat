@@ -407,7 +407,7 @@ def _kontenjan_ayir(satirlar):
 def baslik_kadrosu(baslik):
     """Tek ünvanlı ilanda kadro adı başlıktadır: 'Sözleşmeli Zabıt Kâtibi Alımı İlanı' -> 'Zabıt Kâtibi'."""
     ad = re.sub(r"\[.*?\]|\(.*?\)", " ", baslik)
-    ad = re.split(r"(?i)\s+al[ıi]m|\s+temin", ad)[0]
+    ad = re.split(r"(?i)\s+al[ıi]m|\s+temin|\s+(?:personel\w*\s+)?istihdam|\s+pozisyon|\s+sınav\s+il[aâ]n", ad)[0]
     ad = re.split(r"(?i)\b(?:başkanlığı|bakanlığı|müdürlüğü|rektörlüğü)(?:ndan|na|nden)?\b|\baracılığıyla\b|\büzere\b", ad)[-1]
     ad = re.sub(r"(?i)\b(?:20\d{2}|yılı|dönem|sözleşmeli|adet|kişi|kadrolu|[\d.]+)\b", " ", ad)
     ad = duz(re.sub(r"\s+", " ", ad)).strip(" -–.,")
@@ -448,15 +448,37 @@ def il_kontenjani(ilan, il):
     return ""
 
 
+_DIP = re.compile(r"^(?:son|diger|ilgili|guncel|tum) (?:duyuru|haber)\w*$|^(?:duyuru|haber)\w* arsivi$|^sosyal medya$")
+_ILAN_SOZU = re.compile(r"kpss|mezun|\badaylar|\bsinav|\bpozisyon|\bkadro|basvuru")
+
+
+def govde_satirlari(satirlar, baslik):
+    """Üstteki menüyü ve alttaki 'Son Duyurular' listesini atar.
+
+    Yeni ilanın başlığı alttaki listede de geçtiği için son geçtiği yer değil, ardından ilan metni gelen yer alınır.
+    """
+    hedef = sade(baslik)
+    yerler = [i for i, x in enumerate(satirlar) if sade(x) == hedef]
+    if yerler:
+        def puan(aralik):
+            parca = satirlar[aralik[0] + 1:aralik[1]]
+            return len(_ILAN_SOZU.findall(sade(" ".join(parca)))), sum(map(len, parca))
+        bas = max(zip(yerler, yerler[1:] + [len(satirlar)]), key=puan)[0]
+        satirlar = satirlar[bas + 1:] or satirlar
+    uzunluk = 0
+    for i, x in enumerate(satirlar):
+        if _DIP.search(sade(x)) and uzunluk > (0 if yerler else 1500):
+            return satirlar[:i]
+        uzunluk += len(x)
+    return satirlar
+
+
 def duyuru_coz(html, kimlik, url, baslik, kurum, kaynak, govde_secici=None):
     """Kurumların kendi sitelerindeki alım duyuruları (CTE, OGM, Emniyet ...)."""
     s = corba(html)
     dugum = s.select_one(govde_secici) if govde_secici else None
     satirlar, tablolar = satir_ve_tablolar(dugum or s)
-    hedef = sade(baslik)
-    yerler = [i for i, x in enumerate(satirlar) if sade(x) == hedef]
-    if yerler:
-        satirlar = satirlar[yerler[-1] + 1:] or satirlar
+    satirlar = govde_satirlari(satirlar, baslik)
     ilan = Ilan(kimlik=kimlik, url=url, baslik=baslik, kurum=kurum, kaynak=kaynak)
     govdeyi_coz(ilan, satirlar, tablolar)
     return ilan

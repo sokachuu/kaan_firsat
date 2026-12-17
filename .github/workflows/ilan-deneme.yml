@@ -19,6 +19,6 @@ jobs:
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt -r ilan/requirements.txt
-      - run: python deneme/iidb.py
+      - run: TZ=Europe/Istanbul python deneme/canli.py
         env:
           PYTHONUTF8: "1"

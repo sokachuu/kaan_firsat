@@ -73,8 +73,9 @@ def _bolum(oz, sonuc, genel_metinden=False):
     genel, ozel = False, None
     for m in oz:
         s = sade(m)
-        if "mezun" not in s or _MEZUN_DISI.search(s):
-            continue
+        if "mezun" not in s or _MEZUN_DISI.search(s) or (
+                genel_metinden and re.search(r"gosterir ogrenim belge|basari listesi|siralamayi takiben", s)):
+            continue                                   # belge ve sıralama maddeleri başvuru şartı değildir
         lise = re.search(r"\bortaogretim|\blise", s)
         if _GENEL_OKUL.search(s) and (lise or _ALT.search(s)):
             genel = True
@@ -413,10 +414,16 @@ def secim_yontemi(ilan):
     if re.search(r"noter\w*(?: \w+){0,4} kura|kura(?: \w+){0,4} noter|kura (?:cekimi|usulu|sonucu)", s):
         return "Kurayla alıyor" + (", sonra sözlü/uygulamalı sınav var"
                                    if re.search(r"sozlu|uygulamali sinav|mulakat", s) else "")
-    m = re.search(r"(\d{1,2}|uc|dort|bes|on)(?: \w+)? kati(?: kadar)?(?: \w+){0,6} (?:sozlu|uygulamali|mulakat|sinav)", s)
     if re.search(r"sozlu sinav|uygulamali sinav|mulakat", s):
-        kat = {"uc": "3", "dort": "4", "bes": "5", "on": "10"}.get(m.group(1), m.group(1)) if m else None
-        return "KPSS sırasına göre sözlü/uygulamalı sınava çağırıyor" + (f" (kontenjanın {kat} katı)" if kat else "")
+        katlar = {int({"uc": 3, "dort": 4, "bes": 5, "on": 10}.get(k, k)) for k in re.findall(
+            r"\b(\d{1,2}|uc|dort|bes|on)(?: \w+)? kati(?: kadar)?(?: \w+){0,10} (?:sozlu|uygulamali|mulakat|sinav)", s)}
+        ek = ""
+        if len(katlar) == 2 and len(ilan.kadrolar) == 1:
+            ek = f" (önce kontenjanın {max(katlar)}, sonra {min(katlar)} katı)"
+        elif katlar:
+            ek = " (" + ("kadroya göre " if len(katlar) > 1 else "") + "kontenjanın " + \
+                " ya da ".join(map(str, sorted(katlar))) + " katı)"
+        return "KPSS sırasına göre sözlü/uygulamalı sınava çağırıyor" + ek
     if re.search(r"puan (?:siralama|ustunlug|sirasi)|en yuksek puan", s):
         return "KPSS puan sırasına göre alıyor"
     return ""

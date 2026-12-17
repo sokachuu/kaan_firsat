@@ -56,8 +56,8 @@ son çalışan ayarlarla devam eder.
 Resmî sitelerdeki kamu personel ve işçi alımlarını yaklaşık saatte bir tarar, yalnızca başvurabileceğin
 lise düzeyi ilanları ayrı bir Telegram botundan gönderir. Kodu `ilan/` klasöründedir.
 
-- **Baktığı siteler:** ilan.gov.tr, İŞKUR e-Şube, Ceza ve Tevkifevleri, Adalet Bakanlığı Personel, Orman Genel
-  Müdürlüğü, MSB Personel Temin, Emniyet, Jandarma ve Sahil Güvenlik Akademisi, Sahil Güvenlik.
+- **Baktığı siteler:** ilan.gov.tr, İŞKUR e-Şube, Ceza ve Tevkifevleri, Adalet Bakanlığı Personel ve İcra İşleri,
+  Orman Genel Müdürlüğü, MSB Personel Temin, Emniyet, Jandarma ve Sahil Güvenlik Akademisi, Sahil Güvenlik.
 - **Kurulum:** BotFather'dan ayrı bir bot aç, anahtarını `ILAN_TELEGRAM_TOKEN` adıyla secret olarak ekle, bota
   **Başlat** de ve istediği bilgileri tek mesajda yaz. Bilgiler kodda ya da kayıtlarda değil, bot anahtarıyla
   şifrelenmiş hafızada durur.
