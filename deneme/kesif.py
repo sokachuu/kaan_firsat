@@ -1,72 +1,66 @@
-"""Gerçek sayfaları indirip kayda sıkıştırılmış olarak yazar (geçici deneme dosyası)."""
-import base64, io, json, re, subprocess, sys, tarfile, time
+"""İŞKUR e-Şube herkese açık ilan araması + MSB ayrıntı denemesi (geçici deneme dosyası)."""
+import base64, io, re, sys, tarfile, time, html, subprocess
 from curl_cffi import requests as creq
+from bs4 import BeautifulSoup
 
 UA = "Mozilla/5.0 (compatible; IlanTakipBotu/1.0; kisisel ilan takibi; +https://github.com/sokachuu/kaan_firsat)"
-s = creq.Session()
+B = {"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9"}
 dosyalar = {}
+def metin(h):
+    return re.sub(r"\s+", " ", BeautifulSoup(h, "lxml").get_text(" ", strip=True))
 
-def getir(ad, u):
-    time.sleep(1.2)
-    try:
-        r = s.get(u, headers={"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9"}, timeout=40)
-        dosyalar[ad] = r.content
-        print(ad, r.status_code, len(r.content), u)
-        return r
-    except Exception as e:
-        print(ad, "HATA", type(e).__name__, str(e)[:150], u)
+s = creq.Session()
+r = s.get("https://esube.iskur.gov.tr/robots.txt", headers=B, timeout=30)
+print("robots", r.status_code, (r.text or "")[:400].replace("\n", " | "))
+ARA = "https://esube.iskur.gov.tr/Istihdam/AcikIsIlanAra.aspx"
+
+def ara(ek, ad):
+    s = creq.Session()
+    r = s.get(ARA, headers=B, timeout=40)
+    soup = BeautifulSoup(r.text, "lxml")
+    f = soup.find("form")
+    veri = {}
+    for e in f.find_all(["input", "select"]):
+        n = e.get("name")
+        if not n: continue
+        if e.name == "select":
+            o = e.find("option", selected=True) or e.find("option")
+            veri[n] = (o.get("value") if o is not None else "") or ""
+        elif e.get("type") in ("hidden", "text"):
+            veri[n] = e.get("value") or ""
+    veri.update(ek)
+    veri["__EVENTTARGET"] = "ctl04$ctlAcikIsPageCommand$CommandItem_Search"
+    veri["__EVENTARGUMENT"] = ""
+    time.sleep(2)
+    r = s.post(ARA, data=veri, headers={**B, "Referer": ARA, "Origin": "https://esube.iskur.gov.tr"}, timeout=60)
+    dosyalar[ad] = r.content
+    t = metin(r.text)
+    i = t.find("ZONGULDAK")
+    print("\n####", ad, r.status_code, len(r.content), "reddedildi" if "reddedildi" in t else "")
+    tb = BeautifulSoup(r.text, "lxml")
+    satir = [re.sub(r"\s+", " ", tr.get_text(" | ", strip=True)) for tr in tb.find_all("tr")]
+    print("satır", len(satir)); print("\n".join(x[:260] for x in satir[:12]))
+    det = sorted(set(re.findall(r"AcikIsIlanDetay[^\"'&<> ]*", r.text)))
+    print("detay bağlantıları", len(det), det[:5])
+    return r
+
+KAMU = {"ctl04$IsyeriTuruRadios": "kamuRadio"}
+ara({**KAMU, "ctl04$ctlIl": "80", "ctl04$ulkeGeneliChk": "on", "ctl04$tercihEdilenIkametChk": "on"}, "esube_osmaniye.html")
+time.sleep(3)
+ara({**KAMU}, "esube_kamu_hepsi.html")
 
 def krom(u, butce=15000):
-    p = subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox", f"--virtual-time-budget={butce}", "--dump-dom", u],
-                       capture_output=True, text=True, timeout=120)
-    d = re.sub(r"(?is)<(script|style|svg|noscript)[^>]*>.*?</\1>", "", p.stdout)
-    return d
-
-getir("iskur_kurumdisi.html", "https://www.iskur.gov.tr/ilanlar/kurumdisi-kamu-isci-alim-ilanlari/")
-getir("esube_ana.html", "https://esube.iskur.gov.tr/")
-getir("esube_ara.html", "https://esube.iskur.gov.tr/Istihdam/AcikIsIlanAra.aspx")
-getir("cte_ana.html", "https://cte.adalet.gov.tr/")
-getir("cte_tum.html", "https://cte.adalet.gov.tr/Home/TumHaberler/1")
-getir("cte_5766.html", "https://cte.adalet.gov.tr/Home/SayfaDetay/5766-sozlesmeli-personel-komisyon-alim-ilani05062026050723")
-getir("ogm_duyurular.html", "https://www.ogm.gov.tr/tr/duyurular")
-getir("ogm_gecici.html", "https://www.ogm.gov.tr/tr/duyurular/orman-genel-mudurlugu-gecici-isci-alim-ilani")
-getir("ogm_gecici_daimi.html", "https://www.ogm.gov.tr/tr/duyurular/orman-genel-mudurlugu-gecici-ve-daimi-isci-alim-ilani")
-getir("memurjet_liste.html", "https://www.memurjet.com/is-ilanlari")
-getir("memurlar_ilan.html", "https://ilan.memurlar.net/")
-getir("isinolsa_feed.xml", "https://www.isinolsa.com/feed/")
-getir("kit_ana.html", "https://www.kamuilantakvimi.com/")
-getir("msb.html", "https://personeltemin.msb.gov.tr/")
-dosyalar["msb_krom.html"] = krom("https://personeltemin.msb.gov.tr/").encode()
-
-linkler = []
-for sayfa in range(1, 9):
-    u = "https://www.ilan.gov.tr/ilan/kategori/44/kamu-personel-alim-ve-sinavlari" + (f"?currentPage={sayfa}" if sayfa > 1 else "")
-    d = krom(u)
-    dosyalar[f"ilan_liste_{sayfa}.html"] = d.encode()
-    yeni = [x for x in dict.fromkeys(re.findall(r'/ilan/\d+/kamu-akademik[a-z0-9-]+', d)) if x not in linkler]
-    print("liste", sayfa, len(d), "yeni link", len(yeni))
-    linkler += yeni
-    if not yeni:
-        break
-print("toplam ilan", len(linkler))
-for l in linkler:
-    no = re.search(r"/ilan/(\d+)", l).group(1)
-    try:
-        d = krom("https://www.ilan.gov.tr" + l, 9000)
-        m = re.search(r"(?is)<main.*?</main>", d)
-        dosyalar[f"ilan/{no}.html"] = (m.group(0) if m else d).encode()
-    except Exception as e:
-        print(no, "HATA", type(e).__name__)
-    time.sleep(0.8)
-print("ilan sayfaları:", sum(1 for k in dosyalar if k.startswith("ilan/")))
+    p = subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox", f"--virtual-time-budget={butce}", "--dump-dom", u], capture_output=True, text=True, timeout=120)
+    return p.stdout
+d = krom("https://personeltemin.msb.gov.tr/")
+dosyalar["msb2.html"] = d.encode()
+print("MSB linkleri", sorted(set(re.findall(r"/[A-Za-z]+/[A-Za-z]*(?:Temin|temin|Ilan|ilan)[A-Za-z]*[^\"' <>]*", d)))[:30])
 
 b = io.BytesIO()
 with tarfile.open(fileobj=b, mode="w:xz") as t:
     for ad, icerik in dosyalar.items():
         ti = tarfile.TarInfo(ad); ti.size = len(icerik); t.addfile(ti, io.BytesIO(icerik))
 kod = base64.b64encode(b.getvalue()).decode()
-print("PAKET boyutu", len(kod))
 print("PAKET-BASLA")
-for i in range(0, len(kod), 4000):
-    print("P|" + kod[i:i+4000])
+for i in range(0, len(kod), 4000): print("P|" + kod[i:i+4000])
 print("PAKET-BITTI")
