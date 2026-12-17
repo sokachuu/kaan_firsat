@@ -66,7 +66,12 @@ class Durum:
         """Bilgiler değişince: şartı tutmadığı için elenmiş ilanlar yeniden değerlendirilsin."""
         self.v["ilan"] = {k: x for k, x in self.v["ilan"].items() if x.get("d") != "elendi"}
         self.v["imza"] = {k: x for k, x in self.v["imza"].items() if x.get("d") != "elendi"}
-        self.v["son_tam"] = self.v["son_tarama"] = 0
+        self.hemen_tara()
+
+    def hemen_tara(self):
+        self.v["son_tam"] = 0
+        for k in self.v["kaynak"].values():
+            k["iyi"] = 0
 
     def acik_ekle(self, kayit, an=None):
         kayit.setdefault("t", int(an or time.time()))

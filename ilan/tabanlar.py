@@ -27,7 +27,7 @@ IKM_ERKEK = {
     "Manavgat": 70.06, "Artvin": 75.54, "Nazilli": 72.25, "Söke": 70.31, "Balıkesir": 76.45, "Bandırma": 73.25,
     "Bilecik": 74.63, "Çorum": 79.21, "Bolu": 77.34, "Bitlis": 78.76, "Erzurum": 79.21, "Eskişehir": 74.60,
     "Gaziantep": 78.24, "Hatay": 74.85, "Iğdır": 74.38, "İstanbul Anadolu": 74.75, "Bakırköy": 75.10,
-    "İzmir": 74.63, "Kars": 74.23, "Kayseri": 78.95, "Kırıkkale": 79.24, "Kırklareli": 70.14, "Kırşehir": 77.30,
+    "İzmir": 74.63, "Kars": 74.23, "Kayseri": 78.95, "Kırıkkale": 79.24, "Kırşehir": 77.30,
     "Kocaeli": 73.99, "Konya": 76.22, "Muğla": 75.40, "Şanlıurfa": 79.05, "Tokat": 70.24, "Van": 77.87,
     "Yozgat": 75.23}
 CEZAEVI_SOFOR = {
@@ -79,12 +79,12 @@ def taban_satiri(kadro, profil, grup):
     kendi = [(y, p) for y, p in tablo.items() if profil.il and ILCE.get(y, y) == profil.il]
     dusuk = [x for x in sorted(tablo.items(), key=lambda x: x[1]) if x not in kendi][:5]
     yerler = " · ".join(f"{y} {_p(p)}" for y, p in kendi + dusuk)
-    metin = f"{kadro.ad}: geçen alımda ({DONEM}) lise mezunlarının çağrıldığı en düşük puanlar: {yerler}"
+    metin = f"{kadro.ad}: {DONEM} alımında lise mezunlarının çağrıldığı en düşük puanlar: {yerler}"
     if tur == "ikm":
         y, p = max(tablo.items(), key=lambda x: x[1])
         metin += f". En yüksek taban {y} {_p(p)}"
     if tur == "zabit":
         n = KLAVYE.get(profil.il)
-        metin += (f". Sözlüye klavye sırasıyla çağırıyorlar; {profil.il}'de son çağrılan 3 dakikada {n} doğru kelime "
-                  "yazmış" if n else ". Sözlüye KPSS'ye göre değil, klavyede yazılan doğru kelimeye göre çağırıyorlar")
+        metin += ". Sözlüye KPSS'ye göre değil, klavyede yazılan doğru kelimeye göre çağırdılar"
+        metin += f"; {profil.il} adliyesinde son çağrılan 3 dakikada {n} kelime yazmıştı" if n else ""
     return metin

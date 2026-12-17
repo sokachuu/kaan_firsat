@@ -422,6 +422,55 @@ def test_telegram_bozuksa_ilan_kaybolmaz(ortam):
     assert sum("SANA UYGUN" in g["text"] for g in tg.giden) == 1
 
 
+def test_okunamayan_site_sonraki_turda_denenir_okunan_beklenir(ortam, monkeypatch):
+    ilanlar, tg, tur = ortam
+    denemeler, kapali = [], [True]
+
+    class Kopuk(SahteKaynak):
+        kod, ad = "cte", "Kopuk Site"
+
+        def liste(self, ag, biliniyor, tam=False):
+            denemeler.append(1)
+            if kapali[0]:
+                raise N.AgHatasi("bu makineden bağlanılamıyor")
+            return [], True
+
+    asil = C.IlanGov
+    sayac = []
+    monkeypatch.setattr(C, "IlanGov", lambda: sayac.append(1) or asil())
+    monkeypatch.setattr(C, "kurum_kaynaklari", lambda: [Kopuk({})])
+    monkeypatch.setattr(C, "TARAMA_ARALIGI", 3000)
+    tg.yaz("/start")
+    tg.yaz(BILGI)
+    tur()
+    c = tur()
+    assert len(denemeler) == 2 and c.durum.v["kaynak"]["ilangov"]["iyi"] and not c.okunamayanlar()
+    tg.giden.clear()
+    c.durum.v["kaynak"]["cte"]["ilk_hata"] -= 25 * 3600        # bir günü aştı: bir kez haber verilir
+    c.durum.kaydet()
+    tur()
+    c = tur()
+    assert [g["text"][:14] for g in tg.giden] == ["⚠️ Kopuk Site "[:14]] and c.okunamayanlar() == ["Kopuk Site"]
+    kapali[0] = False
+    assert tur().okunamayanlar() == []
+
+
+def test_baglanilamayan_makinede_beklenmez(monkeypatch):
+    sayac = []
+
+    def baglan(adres, timeout):
+        sayac.append(adres)
+        raise OSError("zaman aşımı")
+    monkeypatch.setattr(N.socket, "create_connection", baglan)
+    ag = N.Ag(bekleme=0)
+    for _ in range(3):
+        with pytest.raises(N.AgHatasi):
+            ag.sayfa("https://ornek.gov.tr/a")
+    with pytest.raises(N.AgHatasi):
+        ag.krom("https://ornek.gov.tr/b")
+    assert sayac == [("ornek.gov.tr", 443)] * 2                # ilk istekte iki kez denenir, sonra vazgeçilir
+
+
 def test_acilmayan_ilan_digerlerini_durdurmaz(ortam):
     ilanlar, tg, tur = ortam
     tg.yaz("/start")

@@ -140,3 +140,5 @@ jobs:
           echo "Sonraki tur başlatıldı."
           gh workflow run fb.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Fenerbahçe haber botu başlatıldı." \
             || echo "Fenerbahçe haber botu başlatılamadı."
+          gh workflow run ilan.yml --ref main -R "$GITHUB_REPOSITORY" && echo "Kamu ilan botu başlatıldı." \
+            || echo "Kamu ilan botu başlatılamadı."

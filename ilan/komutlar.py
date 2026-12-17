@@ -86,6 +86,6 @@ def isle(komut, arguman, durum, cevaplar):
         return "⏸ İlanlar durduruldu. Başlatmak için /devam yaz."
     if komut == "devam":
         durum.v["duraklat"] = False
-        durum.v["son_tarama"] = 0
+        durum.hemen_tara()
         return "▶️ Yeniden başladı."
     return "Bu komutu tanımıyorum. Liste için /yardim yaz."

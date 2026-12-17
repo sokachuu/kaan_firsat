@@ -8,6 +8,7 @@ Siteler yavaş ve kimliği açık bir şekilde okunur; engel ya da doğrulama ç
 """
 import json
 import re
+import socket
 import subprocess
 import time
 from dataclasses import dataclass, field
@@ -50,8 +51,26 @@ class Ag:
         self.oturum = creq.Session()
         self.bekleme = bekleme
         self._son = {}
+        self._acik = {}
+
+    def _bagli_mi(self, url):
+        """GitHub her turu başka bir makinede çalıştırır; bazı siteler bazı makinelere hiç cevap vermez.
+        Öyleyse beklemeden vazgeçilir, site bir sonraki turda yeniden denenir."""
+        ev = urlparse(url).hostname or ""
+        if ev not in self._acik:
+            self._acik[ev] = False
+            for _ in range(2):
+                try:
+                    socket.create_connection((ev, 443), timeout=10).close()
+                    self._acik[ev] = True
+                    break
+                except OSError:
+                    continue
+        if not self._acik[ev]:
+            raise AgHatasi(f"{ev}: bu makineden bağlanılamıyor")
 
     def _sirasini_bekle(self, url):
+        self._bagli_mi(url)
         ev = urlparse(url).hostname or ""
         gecen = time.time() - self._son.get(ev, 0)
         if gecen < self.bekleme:
@@ -64,7 +83,7 @@ class Ag:
         for n in range(deneme):
             self._sirasini_bekle(url)
             try:
-                r = self.oturum.request(yontem, url, headers=basliklar, timeout=kw.get("timeout", 45),
+                r = self.oturum.request(yontem, url, headers=basliklar, timeout=(12, kw.get("timeout", 45)),
                                         **{k: v for k, v in kw.items() if k != "timeout"})
             except Exception as e:
                 son = type(e).__name__

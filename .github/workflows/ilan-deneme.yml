@@ -13,17 +13,13 @@ jobs:
   deneme:
     runs-on: ubuntu-latest
     timeout-minutes: 20
-    strategy:
-      fail-fast: false
-      matrix:
-        no: [1, 2, 3, 4, 5, 6]
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -q -r requirements.txt -r ilan/requirements.txt
-      - run: python deneme/pgm.py
+      - run: TZ=Europe/Istanbul python deneme/canli.py
         env:
           TESHIS: "1"
           PYTHONUTF8: "1"

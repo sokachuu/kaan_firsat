@@ -24,11 +24,11 @@ from .tabanlar import taban_satiri
 
 KOK = Path(__file__).resolve().parent.parent
 VERI = KOK / "ilan_veri"
-TARAMA_ARALIGI = 50 * 60            # siteler en sık 50 dakikada bir taranır
+TARAMA_ARALIGI = 50 * 60            # okunabilen site en sık 50 dakikada bir taranır; okunamayan her turda denenir
 TAM_TARAMA = 20 * 3600              # günde bir kez listenin tamamı gezilir
 TUR_SINIRI = 14 * 60                # bir tur en fazla bu kadar sürer; kalanlar sonraki tura kalır
 ESKI_DUYURU = 14                    # son günü yazmayan duyuru bu kadar günden eskiyse geçilir
-HATA_UYARISI = 24                   # bir site bu kadar tur üst üste okunamazsa haber verilir
+HATA_UYARISI = 24 * 3600            # bir site bu kadar süre hiç okunamazsa haber verilir
 
 
 def sessiz_mi(an=None):
@@ -59,10 +59,7 @@ class Calisma:
             elif self.durum.v.get("duraklat"):
                 log("Bot duraklatılmış.")
             else:
-                if time.time() - self.durum.v.get("son_tarama", 0) >= TARAMA_ARALIGI:
-                    self.tara()
-                else:
-                    log("Son tarama yeni; bu tur yalnızca komutlara bakıldı.")
+                self.tara()
                 self.hatirlat()
                 self.haftalik()
         finally:
@@ -142,7 +139,7 @@ class Calisma:
         else:
             satirlar.append("Henüz tarama yapılmadı.")
         satirlar.append(f"Sana uyan açık ilan: {len(self.durum.acik_ilanlar())}")
-        bozuk = [k["ad"] for k in v["kaynak"].values() if k.get("hata")]
+        bozuk = self.okunamayanlar()
         satirlar.append("Okunamayan site: " + (html_kacis(", ".join(bozuk)) if bozuk else "yok"))
         if v["elenme"]:
             satirlar += ["", "<b>Son 30 günde elenen kadroların nedeni</b>"] + M.elenme_ozeti(v["elenme"])
@@ -156,25 +153,27 @@ class Calisma:
 
     def tara(self):
         v = self.durum.v
+        sirada = [k for k in kurum_kaynaklari() + [Iskur(), IlanGov()]
+                  if time.time() - v["kaynak"].get(k.kod, {}).get("iyi", 0) >= TARAMA_ARALIGI]
+        if not sirada:
+            log("Siteler son bir saat içinde tarandı; bu tur yalnızca komutlara bakıldı.")
+            return
         tam = time.time() - v.get("son_tam", 0) >= TAM_TARAMA
-        eksiksiz = True
-        for kaynak in kurum_kaynaklari() + [Iskur(), IlanGov()]:
+        for kaynak in sirada:
             if self.sure_doldu():
-                eksiksiz = False
+                log("Süre doldu, kalan siteler sonraki tura kaldı.")
                 break
             try:
-                tamam = self.kaynagi_isle(kaynak, tam)
-                eksiksiz = eksiksiz and tamam
-                self.kaynak_iyi(kaynak)
+                if self.kaynagi_isle(kaynak, tam):
+                    self.kaynak_iyi(kaynak)
+                    if kaynak.kod == "ilangov" and tam:
+                        v["son_tam"] = int(time.time())
             except (AgHatasi, TelegramHatasi) as e:
                 self.kaynak_kotu(kaynak, e)
-                eksiksiz = eksiksiz and kaynak.kod != "ilangov"
             except Exception as e:  # bir sitedeki beklenmedik hata diğerlerini durdurmasın
                 self.kaynak_kotu(kaynak, AgHatasi(f"beklenmeyen hata ({type(e).__name__})"))
             self.durum.kaydet()
-        v["son_tarama"] = int(time.time()) if eksiksiz or not self.sure_doldu() else 0
-        if tam and eksiksiz:
-            v["son_tam"] = int(time.time())
+        v["son_tarama"] = int(time.time())
 
     def kaynagi_isle(self, kaynak, tam):
         biliniyor = lambda o: self.durum.biliniyor(kaynak.kod, o.kimlik)
@@ -218,15 +217,22 @@ class Calisma:
         self.durum.isaretle(kaynak.kod, oge.kimlik, "acilmadi")
 
     def kaynak_iyi(self, kaynak):
-        self.durum.v["kaynak"][kaynak.kod] = {"ad": kaynak.ad, "hata": 0}
+        self.durum.v["kaynak"][kaynak.kod] = {"ad": kaynak.ad, "iyi": int(time.time())}
 
     def kaynak_kotu(self, kaynak, hata):
-        k = self.durum.v["kaynak"].setdefault(kaynak.kod, {"ad": kaynak.ad, "hata": 0})
-        k["ad"], k["hata"] = kaynak.ad, k.get("hata", 0) + 1
-        log(f"{kaynak.ad}: okunamadı ({hata}); üst üste {k['hata']}. hata")
-        if k["hata"] == HATA_UYARISI:
-            self.gonder(f"⚠️ {html_kacis(kaynak.ad)} sitesini bir gündür okuyamıyorum. Bu sitedeki ilanları "
-                        "kaçırıyor olabilirim; arada kendin de bak.")
+        k = self.durum.v["kaynak"].setdefault(kaynak.kod, {})
+        k["ad"] = kaynak.ad
+        ilk = k.setdefault("ilk_hata", int(time.time()))
+        log(f"{kaynak.ad}: bu tur okunamadı ({hata})")
+        if not k.get("uyarildi") and time.time() - ilk >= HATA_UYARISI:
+            k["uyarildi"] = self.gonder(
+                f"⚠️ {html_kacis(kaynak.ad)} sitesini bir gündür okuyamıyorum. Bu sitedeki ilanları "
+                "kaçırıyor olabilirim; arada kendin de bak.")
+
+    def okunamayanlar(self):
+        """Üç saattir okunamayan siteler (tek tük kopmalar sayılmaz)."""
+        return [k["ad"] for k in self.durum.v["kaynak"].values()
+                if k.get("ilk_hata") and time.time() - k["ilk_hata"] >= 3 * 3600]
 
     # ------------------------------------------------------------ tek ilan
     def ilani_isle(self, kaynak, oge, ilan):

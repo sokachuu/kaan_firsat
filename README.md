@@ -50,3 +50,19 @@ son çalışan ayarlarla devam eder.
   bot sitelere erişimi test eder; sonuçlar `veri` dalındaki `teshis.json` dosyasına yazılır.
 - **Bir site engellerse:** Bot o siteyi atlayıp diğerleriyle devam eder, birkaç saat sürerse Telegram'dan haber verir.
 - Bot sitelerin koruma sistemlerini aşmaya çalışmaz ve siteleri yormamak için istekler arasında bekler.
+
+# Kamu İlan Botu
+
+Resmî sitelerdeki kamu personel ve işçi alımlarını yaklaşık saatte bir tarar, yalnızca başvurabileceğin
+lise düzeyi ilanları ayrı bir Telegram botundan gönderir. Kodu `ilan/` klasöründedir.
+
+- **Baktığı siteler:** ilan.gov.tr, İŞKUR e-Şube, Ceza ve Tevkifevleri, Adalet Bakanlığı Personel, Orman Genel
+  Müdürlüğü, MSB Personel Temin, Emniyet, Jandarma ve Sahil Güvenlik Akademisi, Sahil Güvenlik.
+- **Kurulum:** BotFather'dan ayrı bir bot aç, anahtarını `ILAN_TELEGRAM_TOKEN` adıyla secret olarak ekle, bota
+  **Başlat** de ve istediği bilgileri tek mesajda yaz. Bilgiler kodda ya da kayıtlarda değil, bot anahtarıyla
+  şifrelenmiş hafızada durur.
+- **Komutlar:** `/ilanlar`, `/bilgi`, `/durum`, `/duraklat`, `/devam`, `/yardim`. Bot yarım saatte bir uyandığı
+  için cevap hemen gelmez.
+- **İşaretler:** 🟢 bütün şartlar tutuyor, 🟡 bir engel ya da kontrol edilecek şart var, 🔎 şartlar okunamadı.
+  Cezaevi, kâtiplik ve orman işçiliği alımları ayrı başlıkla gelir.
+- Bot ilanı yanlış okuyabilir; başvurmadan önce mesajdaki resmî ilana bak.
