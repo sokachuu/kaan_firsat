@@ -2,8 +2,7 @@ import base64, io, sys, tarfile
 sys.path.insert(0, ".")
 from ilan.kaynaklar import Ag
 ag = Ag(); dosyalar = {}
-for ad, u in [("iidb_ana.html", "https://iidb.adalet.gov.tr/"), ("iidb_tum.html", "https://iidb.adalet.gov.tr/Home/TumHaberler/1"),
-              ("iidb_duyuru.html", "https://iidb.adalet.gov.tr/Home/TumDuyurular/1"), ("pgm_duyuru.html", "https://pgm.adalet.gov.tr/Home/TumDuyurular/1")]:
+for ad, u in [("iidb_0.html", "https://iidb.adalet.gov.tr/Home/SayfaDetay/sozlesmeli-icra-k-tipligi-uygulamali-sinav-metinleri-ve-degerlendirme-kriterleri14072026104802"), ("iidb_1.html", "https://iidb.adalet.gov.tr/Home/SayfaDetay/sozlesmeli-icra-k-tibi-personel-istihdami-sinav-ilani05062026110033")]:
     try:
         h = ag.sayfa(u); dosyalar[ad] = h.encode(); print("SAYFA", u, len(h))
     except Exception as e: print("SAYFA", u, type(e).__name__, e)
