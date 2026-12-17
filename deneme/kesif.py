@@ -1,92 +1,46 @@
-"""İŞKUR ilan ayrıntısı, MSB ayrıntısı ve polis/jandarma kaynakları denemesi (geçici deneme dosyası)."""
+"""Jandarma, polis akademisi ve MSB kılavuzu denemesi (geçici deneme dosyası)."""
 import base64, io, re, tarfile, time, subprocess
 from curl_cffi import requests as creq
 from bs4 import BeautifulSoup
 
 UA = "Mozilla/5.0 (compatible; IlanTakipBotu/1.0; kisisel ilan takibi; +https://github.com/sokachuu/kaan_firsat)"
 B = {"User-Agent": UA, "Accept-Language": "tr-TR,tr;q=0.9"}
-KOK = "https://esube.iskur.gov.tr"
-ARA = KOK + "/Istihdam/AcikIsIlanAra.aspx"
 dosyalar = {}
 metin = lambda h: re.sub(r"\s+", " ", BeautifulSoup(h, "lxml").get_text(" ", strip=True))
-
-def form(h):
-    f = BeautifulSoup(h, "lxml").find("form"); veri = {}
-    for e in f.find_all(["input", "select"]):
-        n = e.get("name")
-        if not n: continue
-        if e.name == "select":
-            o = e.find("option", selected=True) or e.find("option")
-            veri[n] = (o.get("value") if o is not None else "") or ""
-        elif e.get("type") in ("hidden", "text"):
-            veri[n] = e.get("value") or ""
-        elif e.get("type") in ("checkbox", "radio") and e.has_attr("checked"):
-            veri[n] = e.get("value") or "on"
-    return veri
-
-def gonder(s, veri, hedef):
-    veri = {**veri, "__EVENTTARGET": hedef, "__EVENTARGUMENT": ""}
-    time.sleep(2)
-    return s.post(ARA, data=veri, headers={**B, "Referer": ARA, "Origin": KOK}, timeout=60)
-
-def satirlar(h):
-    s = BeautifulSoup(h, "lxml"); cik = []
-    for a in s.select("a[data-ilanno]"):
-        tr = a.find_parent("tr")
-        yer = tr.select_one("span[id$=ctlCalismaYeriDL]") if tr else None
-        cik.append((a["data-ilanno"], a.get("data-meslekler", "").strip(), a.get("data-sontarih"), a.get("data-acikissayi"), re.sub(r"\s+", " ", yer.get_text(" ", strip=True)) if yer else a.get("data-il")))
-    return cik
+def krom(u, butce=15000):
+    p = subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox", f"--virtual-time-budget={butce}", "--dump-dom", u], capture_output=True, text=True, timeout=120)
+    return re.sub(r"(?is)<(script|style|svg)[^>]*>.*?</\1>", "", p.stdout)
 
 s = creq.Session()
-r = s.get(ARA, headers=B, timeout=40)
-v = form(r.text); v.update({"ctl04$IsyeriTuruRadios": "kamuRadio", "ctl04$ctlOgrenimDurum": "3"})
-r = gonder(s, v, "ctl04$ctlAcikIsPageCommand$CommandItem_Search")
-hepsi = []; sayfa = 1
-while True:
-    L = satirlar(r.text); t = metin(r.text)
-    top = re.search(r"Toplam Kayıt: (\d+)", t); kac = re.search(r"/ (\d+) Sayfaya Git", t)
-    print("sayfa", sayfa, r.status_code, "satir", len(L), "toplam", top and top.group(1), "sayfa sayısı", kac and kac.group(1))
-    dosyalar[f"lise_{sayfa}.html"] = r.content
-    yeni = [x for x in L if x[0] not in {y[0] for y in hepsi}]
-    hepsi += yeni
-    if not yeni or not kac or sayfa >= int(kac.group(1)) or sayfa >= 8: break
-    sayfa += 1
-    r = gonder(s, form(r.text), "ctl04$ctlDataPagerDetay$btnNext")
-print("TOPLAM", len(hepsi))
-for x in hepsi: print(" | ".join(str(y) for y in x))
-
-# Osmaniye'de oturanların başvurabildikleri (ikamet + ülke geneli)
-s = creq.Session(); r = s.get(ARA, headers=B, timeout=40)
-v = form(r.text); v.update({"ctl04$IsyeriTuruRadios": "kamuRadio", "ctl04$ctlOgrenimDurum": "3", "ctl04$ctlIl": "80", "ctl04$ulkeGeneliChk": "on", "ctl04$tercihEdilenIkametChk": "on"})
-r = gonder(s, v, "ctl04$ctlAcikIsPageCommand$CommandItem_Search"); print("\nOSMANIYE", r.status_code)
-for x in satirlar(r.text): print(" | ".join(str(y) for y in x))
-print(re.search(r"Toplam Kayıt: (\d+)", metin(r.text)))
-
-# ayrıntılar: farklı mesleklerden örnek
-gorulen, secim = set(), []
-for x in hepsi:
-    if x[1] not in gorulen: gorulen.add(x[1]); secim.append(x[0])
-for no in secim[:22]:
-    time.sleep(2)
+for ad, u in [("jsga_duyurular.html", "https://www.jsga.edu.tr/duyurular"), ("jsga_uzman.html", "https://www.jsga.edu.tr/2027-yili-uzman-erbas-temini"),
+              ("jandarma_temin.html", "https://personeltemin.jandarma.gov.tr/"), ("jandarma_temin_robots.txt", "https://personeltemin.jandarma.gov.tr/robots.txt"),
+              ("sg_duyurular.html", "https://www.sg.gov.tr/duyurular"), ("icisleri_uzatma.html", "https://www.icisleri.gov.tr/bakanlik-merkez-ve-tasra-teskilatinda-calistirilmak-uzere-4b-sozlesmeli-personel-alimina-iliskin-basvuru-suresinin-uzatilmasi-hakkinda-duyuru"),
+              ("egm_hizmetli.html", "https://www.egm.gov.tr/egm-sozlesmeli-destek-personeli-hizmetli-alim-ilani-2026---1-donem"),
+              ("egm_robots.txt", "https://www.egm.gov.tr/robots.txt"), ("jsga_robots.txt", "https://www.jsga.edu.tr/robots.txt"), ("msb_robots.txt", "https://personeltemin.msb.gov.tr/robots.txt"), ("cte_robots.txt", "https://cte.adalet.gov.tr/robots.txt")]:
     try:
-        r = s.get(f"{KOK}/Istihdam/AcikIsIlanDetay.aspx?uiID={no}", headers={**B, "Referer": ARA}, timeout=40)
-        dosyalar[f"detay/{no}.html"] = r.content; print("detay", no, r.status_code, len(r.content))
-    except Exception as e: print("detay", no, "HATA", type(e).__name__)
+        r = s.get(u, headers=B, timeout=30); dosyalar[ad] = r.content
+        print("SAYFA", ad, r.status_code, len(r.content), (r.text[:300].replace("\n", " | ") if ad.endswith("txt") else metin(r.text)[:120]))
+    except Exception as e: print("SAYFA", ad, type(e).__name__, str(e)[:120])
+    time.sleep(1)
 
-def krom(u, butce=15000):
-    return subprocess.run(["google-chrome", "--headless=new", "--disable-gpu", "--no-sandbox", f"--virtual-time-budget={butce}", "--dump-dom", u], capture_output=True, text=True, timeout=120).stdout
-for ad, u in [("msb_er.html", "https://personeltemin.msb.gov.tr/AnaSayfa/DuyuruDetay/?id=1847e026-a92e-4416-b30b-ef1e8e20a6ba"),
-              ("msb_uzman.html", "https://personeltemin.msb.gov.tr/AnaSayfa/DuyuruDetay/?id=6793313b-94eb-4b92-beb7-690cc4137f61"),
-              ("msb_teminler.html", "https://personeltemin.msb.gov.tr/AnaSayfa/Teminler")]:
+for ad, u in [("pa.html", "https://www.pa.edu.tr/"), ("pa_duyuru.html", "https://www.pa.edu.tr/duyurular"), ("jandarma_temin_krom.html", "https://personeltemin.jandarma.gov.tr/")]:
     try:
-        d = krom(u); d = re.sub(r"(?is)<(script|style|svg)[^>]*>.*?</\1>", "", d); dosyalar[ad] = d.encode(); print("MSB", ad, len(d), metin(d)[300:700])
-    except Exception as e: print("MSB", ad, type(e).__name__)
+        d = krom(u); dosyalar[ad] = d.encode(); print("KROM", ad, len(d), metin(d)[:200])
+    except Exception as e: print("KROM", ad, type(e).__name__)
 
-for u in ["https://www.pa.edu.tr/", "https://pa.edu.tr/", "https://www.egm.gov.tr/duyurular", "https://www.egm.gov.tr/", "https://www.egm.gov.tr/personel", "https://www.jandarma.gov.tr/", "https://www.jandarma.gov.tr/duyurular", "https://www.jsga.edu.tr/", "https://www.sg.gov.tr/", "https://www.icisleri.gov.tr/duyurular"]:
-    try:
-        r = creq.get(u, headers=B, timeout=25); t = metin(r.text); print("KAYNAK", u, r.status_code, len(r.content), t[:160])
-        dosyalar["k_" + re.sub(r"\W+", "_", u) + ".html"] = r.content[:600000]
-    except Exception as e: print("KAYNAK", u, type(e).__name__, str(e)[:100])
+for ad, u in [("msb_er.html", "https://personeltemin.msb.gov.tr/AnaSayfa/DuyuruDetay/?id=1847e026-a92e-4416-b30b-ef1e8e20a6ba"), ("msb_uzman.html", "https://personeltemin.msb.gov.tr/AnaSayfa/DuyuruDetay/?id=6793313b-94eb-4b92-beb7-690cc4137f61")]:
+    d = krom(u)
+    for a in BeautifulSoup(d, "lxml").find_all("a", href=True):
+        if re.search(r"(?i)\.pdf|dosya|indir", a["href"]) and "Dilekce" not in a["href"]:
+            h = a["href"]; h = h if h.startswith("http") else "https://personeltemin.msb.gov.tr" + h
+            print("PDF", ad, h)
+            try:
+                r = s.get(h, headers=B, timeout=60); print("   ", r.status_code, len(r.content), r.content[:8])
+                if r.content[:4] == b"%PDF":
+                    open("/tmp/k.pdf", "wb").write(r.content)
+                    import pypdf
+                    t = "\n".join((p.extract_text() or "") for p in pypdf.PdfReader("/tmp/k.pdf").pages); dosyalar[ad.replace(".html", "_kilavuz.txt")] = t.encode(); print("    metin", len(t))
+            except Exception as e: print("   ", type(e).__name__, str(e)[:100])
 
 b = io.BytesIO()
 with tarfile.open(fileobj=b, mode="w:xz") as t:
