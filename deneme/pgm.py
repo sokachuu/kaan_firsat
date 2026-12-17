@@ -1,33 +1,17 @@
-import base64, io, sys, tarfile
-sys.path.insert(0, ".")
-from ilan.kaynaklar import Ag
-ag = Ag()
-for u in ["https://pgm.adalet.gov.tr/robots.txt", "https://www.sg.gov.tr/robots.txt", "https://www.ogm.gov.tr/robots.txt",
-          "https://www.ilan.gov.tr/robots.txt", "https://personeltemin.msb.gov.tr/robots.txt"]:
+import socket, time, json, urllib.request
+from curl_cffi import requests as creq
+try:
+    j = json.loads(urllib.request.urlopen("http://169.254.169.254/metadata/instance/compute/location?api-version=2021-02-01&format=text", timeout=3).read() or b"{}")
+except Exception as e: j = type(e).__name__
+try: ip = urllib.request.urlopen("https://api.ipify.org", timeout=10).read().decode()
+except Exception as e: ip = type(e).__name__
+print("KOSUCU", ip.rsplit(".", 2)[0] + ".x.x", j)
+for h in ["cte.adalet.gov.tr", "pgm.adalet.gov.tr", "www.ogm.gov.tr", "personeltemin.msb.gov.tr", "www.egm.gov.tr", "www.jsga.edu.tr", "esube.iskur.gov.tr", "www.ilan.gov.tr"]:
+    b = time.time()
+    try: adres = socket.gethostbyname(h)
+    except Exception as e: adres = type(e).__name__
     try:
-        r = ag.oturum.get(u, timeout=40); print("ROBOTS", u, r.status_code, r.headers.get("content-type"))
-        if r.status_code == 200 and "text/plain" in (r.headers.get("content-type") or ""):
-            print("\n".join(x for x in r.text.splitlines() if x.strip())[:700])
-    except Exception as e: print("ROBOTS", u, type(e).__name__)
-dosyalar = {}
-for ad, u in [("ogm_kgg.html", None), ("egm_isci.html", None)]:
-    pass
-from ilan.kaynaklar import kurum_kaynaklari
-for k in kurum_kaynaklari():
-    try:
-        og, _ = k.liste(ag)
-        for o in og[:3]:
-            h = ag.krom(o.url) if k.kod == "msb" else ag.sayfa(o.url)
-            dosyalar[f"canli_{k.kod}_{len(dosyalar)}.html"] = h.encode(); print("SAYFA", k.kod, o.tarih, o.baslik[:80], len(h))
-    except Exception as e: print("HATA", k.kod, type(e).__name__, e)
-b = io.BytesIO()
-with tarfile.open(fileobj=b, mode="w:xz") as t:
-    for ad, icerik in dosyalar.items():
-        ti = tarfile.TarInfo(ad); ti.size = len(icerik); t.addfile(ti, io.BytesIO(icerik))
-kod = base64.b64encode(b.getvalue()).decode()
-print("PAKET-BASLA")
-for i in range(0, len(kod), 4000): print("P|" + kod[i:i+4000])
-print("PAKET-BITTI")
-print("TESHIS-BASLA")
-from ilan.teshis import calistir
-calistir()
+        r = creq.get(f"https://{h}/", timeout=(12, 30), headers={"User-Agent": "Mozilla/5.0 (compatible; IlanTakipBotu/1.0; kisisel ilan takibi; +https://github.com/sokachuu/kaan_firsat)"})
+        s = f"HTTP {r.status_code} {len(r.content)}"
+    except Exception as e: s = type(e).__name__ + " " + str(e)[:90]
+    print("YOKLAMA", h, adres, s, f"{time.time()-b:.1f} sn")
