@@ -7,18 +7,18 @@ from .profil import guncelle, profil_metni
 
 MENU = [
     ("ilanlar", "Şu an başvurabileceğin ilanlar"),
-    ("bilgi", "Bilgilerini gör ya da değiştir: /bilgi kilo=88"),
+    ("bilgi", "Bilgilerini gör ya da değiştir: /bilgi kilo=80"),
     ("durum", "Bot çalışıyor mu, neler elendi"),
     ("duraklat", "İlanları durdur"),
     ("devam", "İlanları yeniden başlat"),
     ("yardim", "Komut listesi"),
 ]
-ORNEK = ("/bilgi puan=70 boy=175 kilo=75 dogum=01.02.2005 il=Adana cinsiyet=erkek ehliyet=B askerlik=tecilli "
+ORNEK = ("/bilgi puan=75,5 boy=175 kilo=75 dogum=01.02.2005 il=Adana cinsiyet=erkek ehliyet=B askerlik=tecilli "
          "universite=orgun belge=yok")
 YARDIM = """<b>Komutlar</b>
 /ilanlar – şu an başvurabileceğin ilanlar
 /bilgi – kayıtlı bilgilerin
-/bilgi kilo=88 – bir bilgiyi değiştir
+/bilgi kilo=80 – bir bilgiyi değiştir
 /durum – bot çalışıyor mu, ilanlar neden elendi
 /duraklat – ilanları durdur
 /devam – yeniden başlat
@@ -64,7 +64,7 @@ def isle(komut, arguman, durum, cevaplar):
     if komut in ("bilgi", "bilgilerim"):
         profil = durum.profil
         if not arguman:
-            ek = "\n\nDeğiştirmek için örnek: /bilgi kilo=88"
+            ek = "\n\nDeğiştirmek için örnek: /bilgi kilo=80"
             return "<b>Bilgilerin</b>\n" + profil_metni(profil) + (
                 "\n\n" + eksik_metni(profil) if profil.eksikler() else ek)
         degisen, hatalar = guncelle(profil, arguman)

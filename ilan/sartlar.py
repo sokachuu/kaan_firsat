@@ -27,6 +27,7 @@ class Ilan:
     kaynak: str = ""
     genel: str = ""          # bütün kadrolar için geçerli metin
     kadrolar: list = field(default_factory=list)
+    tablolar: list = field(default_factory=list)
     son_gun: object = None
     son_saat: str = None
     ozel: dict = field(default_factory=dict)   # kaynağa özgü ek bilgiler
@@ -36,7 +37,7 @@ KADRO_ADI = re.compile(
     r"personel|memur|gorevli|teknisyen|isci|sofor|hizmetli|katib|isletmen|operator|bekci|\ber\b|erbas|asci|"
     r"guvenlik|temizlik|buro|veznedar|sekreter|itfaiye|zabita|muhendis|avukat|tekniker|psikolog|hemsire|usta|"
     r"uzman|mufettis|istatistikci|programci|mimar|\bebe\b|eczaci|fizyoterapist|diyetisyen|laborant|kaptan|"
-    r"makinist|berber|garson|bahcivan|kalorifer|santral|tabip|hekim|cozumleyici|tercuman|sosyolog|antrenor")
+    r"mubasir|makinist|berber|garson|bahcivan|kalorifer|santral|tabip|hekim|cozumleyici|tercuman|sosyolog|antrenor")
 _FIIL = re.compile(
     r"\b(olmak|olmamak|gerekmektedir|gerekir|edilecektir|yapilacaktir|olacaktir|alinacaktir|bulunmamak|edilir|"
     r"yapilir|sayilacaktir|istenecektir|yuklenecektir|yapilacak|taşımak|tasimak|edilmeyecektir|yapilacaktir)\b")
@@ -61,7 +62,8 @@ def kadro_basligi_mi(satir):
     if re.search(r"\b(alim ilani|ilani|basvuru(?:lar)?|belge(?:ler)?|rektorlug|bakanligi|baskanligi|mudurlugunden)\b", s):
         return False
     kelime = len(s.split())
-    if re.search(r"(?:pozisyonu|kadrosu|unvani)(?:na)? (?:icin|basvur)|ozel sartlari?$", s) or _KISI.search(satir):
+    if re.search(r"(?:pozisyonu|kadrosu|unvani)(?:na)? (?:icin|basvur)|ozel sartlari?$|"
+                 r"(?:pozisyon|kadro|unvan)\w* istihdam edil\w+ icin$", s) or _KISI.search(satir):
         return True
     if satir.rstrip().endswith(":") and kelime <= 12:
         return True
@@ -102,7 +104,7 @@ def sayi_oku(metin):
 
 _PUAN = [
     re.compile(r"\ben az (\d{2})(?: \d{2})?(?: [a-z]+){0,3} (?:puan|ve uzeri|ve ustu)"),
-    re.compile(r"(?<![a-z0-9])(?<!p )(\d{2})(?: \d{2})?(?: [a-z]+){0,2} (?:puan|ve uzeri|ve ustu)"),
+    re.compile(r"(?<![a-z0-9])(?<!p )(\d{2})(?: \d{2})?(?: [a-z]+){0,3} (?:puan|ve uzeri|ve ustu)"),
     re.compile(r"\basgari (?:kpss )?(?:puan[a-z]* )?(\d{2})\b"),
     re.compile(r"\bpuan[a-z]*(?: [a-z]+){0,4} en az (\d{2})\b"),
 ]
@@ -131,10 +133,11 @@ def ad_duzelt(ad):
     ad = _KISI.sub("", ad)
     ad = re.sub(r"\(\s*(?:erkek|kadın|kadin|bay|bayan|e|k)\s*(?:[/,-]\s*(?:erkek|kadın|kadin|bay|bayan|e|k)\s*)?\)", "",
                 ad, flags=re.I)
-    ad = re.sub(r"\s*(?:pozisyonu|kadrosu|unvanı)(?:na)?\s*(?:için|başvur\w*).*$", "", ad, flags=re.I)
+    ad = re.sub(r"\s*(?:pozisyonu|kadrosu|[uü]nvanı)(?:na)?\s*(?:için|başvur\w*).*$", "", ad, flags=re.I)
+    ad = re.sub(r"\s*(?:pozisyon|kadro|unvan|ünvan)\w*\s+istihdam edil\w+\s+için\s*[;:,]?\s*$", "", ad, flags=re.I)
     ad = re.sub(r"\s*özel şartlar[ıi]?\s*:?$", "", ad, flags=re.I)
     ad = re.sub(r"\s*ÖZEL ŞARTLAR[Iİ]?\s*:?$", "", ad)
-    ad = re.sub(r"^(?:[A-ZÇĞİÖŞÜ]{1,4}\s?[-.]?\s?\d{1,3}|\d{1,3}|[a-zçğıöşü])\s*[-.)]+\s*", "", ad)
+    ad = re.sub(r"^(?:[A-ZÇĞİÖŞÜ]{1,4}\s?[-.]?\s?\d{1,3}|\d{1,3}|[a-zçğıöşüA-ZÇĞİÖŞÜ])\s*[-.)]+\s*", "", ad)
     ad = re.sub(r"[\s\-–:*,]+$", "", ad).strip()
     hepsi = _buyuk_harf_orani(ad) > 0.9
     ad = " ".join(_bas_harf(k) if hepsi or _buyuk_kelime(k) else k for k in ad.split(" "))
@@ -265,11 +268,17 @@ def tablo_kadrolari(tablo):
 
 
 # ---------------------------------------------------------------- metin blokları
+_SONRAKI_BOLUM = re.compile(r"basvuru(?:nun|larin)? (?:sekli|yeri|suresi|takvimi|tarih|adresi|islemleri|esnasinda|"
+                            r"degerlendir)|belgeler|degerlendirme|diger|sinav|sonuc|iletisim|yerlestirme")
+
+
 def metin_kadrolari(satirlar):
     """Başlık + altındaki maddeler biçiminde yazılmış kadrolar: -> (kadrolar, kullanılan satır numaraları)."""
     kadrolar, kullanilan = [], set()
     i = 0
     while i < len(satirlar):
+        if kadrolar and bolum_basligi_mi(satirlar[i]) and _SONRAKI_BOLUM.search(sade(satirlar[i])):
+            break          # kadrolar bitti; "başvuru şekli", "belgeler" bölümündeki tekrarlar kadro sayılmaz
         if not kadro_basligi_mi(satirlar[i]):
             i += 1
             continue
@@ -277,7 +286,7 @@ def metin_kadrolari(satirlar):
         while j < len(satirlar) and not kadro_basligi_mi(satirlar[j]) and not bolum_basligi_mi(satirlar[j]) \
                 and not satirlar[j].startswith("[[TABLO") and j - i < 60:
             j += 1
-        govde = "\n".join(satirlar[i + 1:j])
+        govde = "\n".join(genel_kontenjan(satirlar[i + 1:j]))
         s = sade(govde)
         if re.search(r"mezun|p ?94|p ?93|\bp ?3\b|kpss|surucu belgesi", s):
             m = _KISI.search(satirlar[i])
@@ -287,6 +296,34 @@ def metin_kadrolari(satirlar):
             kullanilan.update(range(i, j))
         i = j
     return kadrolar, kullanilan
+
+
+def genel_kontenjan(satirlar):
+    """'1- Öncelikli mezuniyet kontenjanı ... 2- Genel mezuniyet kontenjanı ...' bloğunda genel olanı seçer."""
+    yer = [(i, bool(re.search(r"\bgenel\b", sade(x)))) for i, x in enumerate(satirlar)
+           if re.search(r"\b(?:genel|oncelikli|ozel)\b.{0,20}\bkontenjan", sade(x)) and len(x) < 120]
+    if not any(g for _, g in yer):
+        return satirlar
+    secilen = list(satirlar[:yer[0][0]])
+    for (i, genel), (j, _) in zip(yer, yer[1:] + [(len(satirlar), False)]):
+        if genel:
+            secilen += satirlar[i + 1:j]
+    return secilen
+
+
+def _adetleri_tamamla(kadrolar, genel):
+    """'5.259 zabıt kâtibi (Ek-1/A), 1.041 mübaşir ...' cümlesinden eksik sayıları doldurur."""
+    s = sade(genel)
+    ters = re.search(r"(?:pozisyonunda|kadrosunda|unvaninda) \d", s) is not None     # "Orman işçisi pozisyonunda 3105"
+    for k in kadrolar:
+        if k.adet is not None:
+            continue
+        ad, n = re.escape(sade(k.ad)), r"(\d{1,3}(?: \d{3})+|\d{1,5})"
+        m = re.search(rf"\b{ad} (?:pozisyonunda|kadrosunda|unvaninda) {n}\b", s) if ters else \
+            re.search(rf"(?<![\d/])\b{n} (?:adet |kisi )?{ad}\b", s)
+        if m:
+            k.adet = int(m.group(1).replace(" ", ""))
+    return kadrolar
 
 
 def _benzerlik(a, b):
@@ -300,7 +337,7 @@ def kadrolari_bul(satirlar, tablolar):
     metinden, kullanilan = metin_kadrolari(satirlar)
     genel = "\n".join(s for i, s in enumerate(satirlar) if i not in kullanilan and not s.startswith("[[TABLO"))
     if not tablodan:
-        return _birlestir(metinden), genel
+        return _adetleri_tamamla(_birlestir(metinden), genel), genel
     eslesen = set()
     for k in tablodan:
         puanlar = [(_benzerlik(k.ad, m.ad), -n) for n, m in enumerate(metinden)]
@@ -314,7 +351,7 @@ def kadrolari_bul(satirlar, tablolar):
             k.cinsiyet = k.cinsiyet or m.cinsiyet
             k.taban = k.taban or m.taban
             k.adet = k.adet if k.adet is not None else m.adet
-    return _birlestir(tablodan), genel
+    return _adetleri_tamamla(_birlestir(tablodan), genel), genel
 
 
 def _birlestir(kadrolar):
@@ -350,13 +387,65 @@ def ilan_gov_coz(html, kimlik, url):
             bilgi[a] = b
     ilan = Ilan(kimlik=kimlik, url=url, baslik=baslik, kurum=bilgi.get("İlan Sahibi", ""),
                 sehir=bilgi.get("Şehir", ""), kaynak="ilan.gov.tr")
-    _govdeyi_coz(ilan, satirlar[bas:son], tablolar)
+    govdeyi_coz(ilan, satirlar[bas:son], tablolar)
     return ilan
 
 
-def _govdeyi_coz(ilan, satirlar, tablolar):
+def _kontenjan_ayir(satirlar):
+    """Tek ünvanlı ilanda genel kontenjan maddelerini kadroya, kalanını genel metne ayırır."""
+    satirlar = [s for s in satirlar if not s.startswith("[[TABLO")]
+    secilen = genel_kontenjan(satirlar)
+    if len(secilen) == len(satirlar):
+        return "", "\n".join(satirlar)
+    bas = next(i for i, s in enumerate(satirlar) if re.search(r"\bgenel\b.{0,20}\bkontenjan", sade(s)) and len(s) < 120)
+    son = next((i for i in range(bas + 1, len(satirlar)) if bolum_basligi_mi(satirlar[i])), len(satirlar))
+    ilk = next(i for i, s in enumerate(satirlar) if re.search(r"\bkontenjan", sade(s)) and len(s) < 120)
+    kalan = satirlar[:ilk] + [s for s in satirlar[son:] if "oncelikli" not in sade(s)]
+    return "\n".join(satirlar[bas + 1:son]), "\n".join(kalan)
+
+
+def baslik_kadrosu(baslik):
+    """Tek ünvanlı ilanda kadro adı başlıktadır: 'Sözleşmeli Zabıt Kâtibi Alımı İlanı' -> 'Zabıt Kâtibi'."""
+    ad = re.sub(r"\[.*?\]|\(.*?\)", " ", baslik)
+    ad = re.split(r"(?i)\s+al[ıi]m|\s+temin", ad)[0]
+    ad = re.split(r"(?i)\b(?:başkanlığı|bakanlığı|müdürlüğü|rektörlüğü)(?:ndan|na|nden)?\b|\baracılığıyla\b|\büzere\b", ad)[-1]
+    ad = re.sub(r"(?i)\b(?:20\d{2}|yılı|dönem|sözleşmeli|adet|kişi|kadrolu|[\d.]+)\b", " ", ad)
+    ad = duz(re.sub(r"\s+", " ", ad)).strip(" -–.,")
+    s = sade(ad)
+    if not s or s == "personel" or "pozisyon" in s or len(s.split()) > 6 or not KADRO_ADI.search(s):
+        return None
+    return Kadro(ad=ad_duzelt(ad))
+
+
+def govdeyi_coz(ilan, satirlar, tablolar):
+    ilan.tablolar = tablolar
     ilan.kadrolar, ilan.genel = kadrolari_bul(satirlar, tablolar)
+    ilan.ozel.pop("baslik_kadro", None)
+    if not ilan.kadrolar:
+        tek = baslik_kadrosu(ilan.baslik)
+        if tek:
+            tek.metin, ilan.genel = _kontenjan_ayir(satirlar)
+            m = re.search(r"([\d.]{1,6}) (?:adet |kişi )?(?:sözleşmeli )?" + re.escape(tek.ad), ilan.genel, re.I)
+            tek.adet = sayi_oku(m.group(1)) if m else None
+            ilan.kadrolar, ilan.ozel["baslik_kadro"] = [tek], True
     ilan.son_gun, ilan.son_saat = son_basvuru(satirlar, tablolar)
+
+
+def il_kontenjani(ilan, il):
+    """İl il dağılım tablosunda oturulan ilin satırı: 'Orman İşçisi 41, Arazöz Şoförü 12' (yoksa '')."""
+    for tablo in ilan.tablolar:
+        for i, satir in enumerate(tablo[:4]):
+            yer = next((k for k, h in enumerate(satir) if re.fullmatch(r"(?:alinacak )?il(?:i|ler)?(?: adi)?", sade(h))),
+                       None)
+            if yer is None:
+                continue
+            for s in tablo[i + 1:]:
+                if len(s) > yer and sade(s[yer]) == sade(il):
+                    parca = [f"{ad_duzelt(h)} {sayi_oku(v)}" for k, (h, v) in enumerate(zip(satir, s))
+                             if k != yer and re.fullmatch(r"[\d.]{1,6}", v) and sayi_oku(v)
+                             and not re.search(r"toplam|sira|\btop\b|puan|yili", sade(h))]
+                    return ", ".join(parca[:6])
+    return ""
 
 
 def duyuru_coz(html, kimlik, url, baslik, kurum, kaynak, govde_secici=None):
@@ -369,5 +458,5 @@ def duyuru_coz(html, kimlik, url, baslik, kurum, kaynak, govde_secici=None):
     if yerler:
         satirlar = satirlar[yerler[-1] + 1:] or satirlar
     ilan = Ilan(kimlik=kimlik, url=url, baslik=baslik, kurum=kurum, kaynak=kaynak)
-    _govdeyi_coz(ilan, satirlar, tablolar)
+    govdeyi_coz(ilan, satirlar, tablolar)
     return ilan

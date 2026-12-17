@@ -19,8 +19,9 @@ from curl_cffi import requests as creq
 from bot.ortak import sade
 
 from . import asker
-from .metin import AYLAR, corba, duz, gun_yaz, satir_ve_tablolar, son_basvuru, tarihler
-from .sartlar import Ilan, Kadro, ad_duzelt, duyuru_coz, ilan_gov_coz, kadrolari_bul, sayi_oku
+from .kurallar import okul_yaziyor_mu
+from .metin import AYLAR, corba, duz, gun_yaz, pdf_satirlari, satir_ve_tablolar, tarihler
+from .sartlar import Ilan, Kadro, ad_duzelt, duyuru_coz, govdeyi_coz, ilan_gov_coz, sayi_oku
 
 UA = ("Mozilla/5.0 (compatible; IlanTakipBotu/1.0; kisisel ilan takibi; "
       "+https://github.com/sokachuu/kaan_firsat)")
@@ -100,35 +101,44 @@ class Ag:
 
 
 # ---------------------------------------------------------------- duyuru başlığı süzgeci
-_ALIM = re.compile(r"\balim|\balinaca|\btemin|\balinmasi")
-_KIM = re.compile(r"personel|memur|\bisci|sofor|hizmetli|bekci|polis|pomem|pmyo|\ber\b|erbas|guvenlik|katip|"
-                  r"pozisyon|\bkorucu|ogrenci alimi")
+_ALIM = re.compile(r"\balim|\balinaca|\btemin|\balinmasi|istihdam\w* (?:\w+ ){0,2}ilan|"
+                   r"(?:pomem|pmyo|bekci|polis meslek).*(?:basvuru|giris sinav|ogrenci aday)|"
+                   r"(?:basvuru|kilavuz).*(?:pomem|pmyo|bekci|polis meslek)")
+_KIM = re.compile(r"personel|memur|\bisci|sofor|hizmetli|bekci|polis|pomem|pmyo|\ber\b|erbas|guvenlik|kati[pb]|"
+                  r"mubasir|zabita|itfaiye|gorevli|pozisyon|\bkorucu|ogrenci alimi")
+# alımın sonraki aşamaları ve alımla ilgisi olmayan duyurular
 _SONRASI = re.compile(
-    r"sonuc|sozlu sinav|sinava|sinav (?:tarih|yer|takvim|giris|duyuru)|tercih|yerles|atama|atanan|nakil|"
-    r"gorevde yuksel|unvan degis|itiraz|uygulama metin|egitim (?:programi|takvimi)|\bstaj|ihale|hizmet alimi|"
-    r"malzeme|mal alimi|mal ve hizmet|noter|\bkura\b|kesin kayit|cagri|iptal|gecis|yuksek lisans|doktora|"
-    r"lisansustu|kursiyer|kazanan|sehit yakin|malul|\bengelli|subay|pilot|mufettis|uzman yardim|avukat|muhendis|"
-    r"tabip|hekim|akademik|ogretim (?:uyesi|elemani|gorevlisi)")
+    r"sonuc|sozlu sinav|uygulamali sinav|sinava|sinav (?:tarih|yer|takvim|giris|duyuru)|tercih|yerlestir|"
+    r"atama(?!li)|atanan|nakil|gorevde yuksel|unvan degis|itiraz|uygulama metin|egitim (?:programi|takvimi)|"
+    r"\bstaj(?!yer)|ihale|hizmet alimi|malzeme|mal alimi|mal ve hizmet|noter|\bkura\b|kesin kayit|"
+    r"cagri(?! merkez)|iptal|gecis|yuksek lisans|doktora|lisansustu|kursiyer|kazanan|hak kazan|istenilecek belge|"
+    r"sehit yakin|malul|\bengelli")
+# lise mezununun giremeyeceği işler; başlıkta lise düzeyi bir kadro da geçiyorsa ilan yine açılıp okunur
+_UST_DUZEY = re.compile(
+    r"mufettis|uzman yardimci|kaymakam|\balan uzmani|bireysel danisman|bilisim personel|"
+    r"\bmuhendisi?\b|ogretim (?:uyesi|elemani|gorevlisi)|akademik personel|denetci yardimci|"
+    r"hakim (?:\w+ ){0,2}aday|tetkik hakim|\bavukat|restorator|doktora|yuksek lisans|vergi denetim|subay|"
+    r"pilot|\btabip|\bhekim|cozumleyici|mutercim|psikolog|pedagog|kontrolor|idare memuru ogrenci")
+_LISE_KADRO = re.compile(
+    r"destek personel|hizmetli|sofor|guvenlik gorevli|buro personel|buro iscisi|kati[pb]|mubasir|\bisci|temizlik|"
+    r"bekci|memur(?!u ogrenci)|polis|erbas|\ber\b|itfaiye|zabita|cesitli|muhtelif")
+
+
+def ust_duzey_mi(baslik):
+    s = sade(baslik)
+    return bool(_UST_DUZEY.search(s) and not _LISE_KADRO.search(s))
 
 
 def alim_duyurusu_mu(baslik):
     s = sade(baslik)
-    return bool(_ALIM.search(s) and _KIM.search(s) and not _SONRASI.search(s))
+    return bool(_ALIM.search(s) and _KIM.search(s) and not _SONRASI.search(s)) and not ust_duzey_mi(baslik)
 
 
 def uzatma_mi(baslik):
-    return bool(re.search(r"sure(?:si)?(?:nin)? uzat", sade(baslik)))
-
-
-# ilan.gov.tr'de lise düzeyinde kadro olması mümkün olmayan ilanlar (sayfası boşuna açılmasın)
-_UST_DUZEY = re.compile(
-    r"mufettis|uzman yardimci|kaymakam|\balan uzmani|bireysel danisman|kalkinma ajansi|bilisim personel|"
-    r"sozlesmeli muhendis|ogretim (?:uyesi|elemani|gorevlisi)|akademik personel|denetci yardimci|"
-    r"hakim (?:\w+ ){0,2}aday|avukat alim|restorator|doktora|yuksek lisans|vergi denetim")
-
-
-def ust_duzey_mi(baslik):
-    return bool(_UST_DUZEY.search(sade(baslik)))
+    """Başvuru süresinin uzatılması (tercih, belge ya da ihale süresi değil)."""
+    s = sade(baslik)
+    return bool(re.search(r"sure(?:si)?(?:nin)? uzat", s)
+                and not re.search(r"tercih|\bsinav|belge|ihale|evrak|egitim", s))
 
 
 # ---------------------------------------------------------------- ilan.gov.tr
@@ -334,7 +344,7 @@ class Duyuru:
 
     def _kilavuz_ekle(self, ag, ilan, html, url):
         askerlik_isi = re.search(r"uzman erbas|sozlesmeli er\b|sozlesmeli erbas", sade(ilan.baslik)) is not None
-        if not askerlik_isi and ilan.kadrolar:
+        if not askerlik_isi and ilan.kadrolar and okul_yaziyor_mu(ilan):
             return
         adres = self.kilavuz_adresi(html, url)
         if not adres:
@@ -350,10 +360,10 @@ class Duyuru:
             ilan.ozel["asker"] = asker.kilavuz_oku(metin) if len(metin) > 2000 else None
             asker_ilani_doldur(ilan)
         elif len(metin) > 500:
-            satirlar = [duz(x) for x in metin.split("\n") if duz(x)]
-            ilan.kadrolar, ilan.genel = kadrolari_bul(satirlar, [])
-            if not ilan.son_gun:
-                ilan.son_gun, ilan.son_saat = son_basvuru(satirlar)
+            gun, saat = ilan.son_gun, ilan.son_saat
+            govdeyi_coz(ilan, pdf_satirlari(metin), ilan.tablolar)
+            if gun:
+                ilan.son_gun, ilan.son_saat = gun, saat
 
 
 def asker_ilani_doldur(ilan):
@@ -373,22 +383,22 @@ def asker_ilani_doldur(ilan):
     ilan.ozel["bilgi"] = bilgi
 
 
-class Cte(Duyuru):
-    """Ceza ve Tevkifevleri Genel Müdürlüğü: adres sonundaki 14 hane yayın zamanıdır."""
+class Adalet(Duyuru):
+    """Adalet Bakanlığının siteleri (Ceza ve Tevkifevleri, Personel Genel Müdürlüğü): başlık + tarih tablosu."""
 
     def ham_liste(self, html):
         cikan = []
-        for a in corba(html).find_all("a", href=re.compile(r"/Home/SayfaDetay/.*\d{14}\s*$")):
+        for tr in corba(html).find_all("tr"):
+            a = tr.find("a", href=re.compile(r"/Home/SayfaDetay/"))
+            if not a:
+                continue
             href = a["href"].strip()
-            baslik = duz(a.get_text(" "))
-            g, ay, yil = href[-14:-12], href[-12:-10], href[-10:-6]
-            try:
-                t = date(int(yil), int(ay), int(g))
-            except ValueError:
-                t = None
+            t = tarihler(duz(tr.find_all("td")[-1].get_text(" "))) if tr.find_all("td") else []
             kimlik = href.rsplit("/", 1)[-1][-60:]
+            baslik = duz(a.get_text(" "))
             if baslik and kimlik not in {o.kimlik for o in cikan}:
-                cikan.append(Oge(kimlik, baslik, urljoin(self.liste_url, href), self.kod, t, self.kurum))
+                cikan.append(Oge(kimlik, baslik, urljoin(self.liste_url, href), self.kod, t[-1][0] if t else None,
+                                 self.kurum))
         return cikan
 
 
@@ -458,8 +468,10 @@ class Msb(Duyuru):
 
 def kurum_kaynaklari():
     return [
-        Cte("cte", "Ceza ve Tevkifevleri Gn. Md.", "Adalet Bakanlığı Ceza ve Tevkifevleri Genel Müdürlüğü", "cte",
-            "https://cte.adalet.gov.tr/Home/TumHaberler/1"),
+        Adalet("cte", "Ceza ve Tevkifevleri Gn. Md.", "Adalet Bakanlığı Ceza ve Tevkifevleri Genel Müdürlüğü", "cte",
+               "https://cte.adalet.gov.tr/Home/TumHaberler/1"),
+        Adalet("pgm", "Adalet Bakanlığı Personel Gn. Md.", "Adalet Bakanlığı Personel Genel Müdürlüğü", "pgm",
+               "https://pgm.adalet.gov.tr/Home/TumHaberler/1"),
         Ogm("ogm", "Orman Genel Müdürlüğü", "Orman Genel Müdürlüğü", "ogm", "https://www.ogm.gov.tr/tr/duyurular"),
         Msb("msb", "MSB Personel Temin", "Millî Savunma Bakanlığı", "msb",
             "https://personeltemin.msb.gov.tr/AnaSayfa/Teminler"),
@@ -472,7 +484,8 @@ def kurum_kaynaklari():
     ]
 
 
-_GRUPLAR = [("cte", r"ceza (?:ve )?(?:tevkif|infaz)|cezaev"), ("ogm", r"orman genel mudurlug"),
+_GRUPLAR = [("cte", r"ceza (?:ve )?(?:tevkif|infaz)|cezaev"), ("pgm", r"adalet bakanlig"),
+            ("ogm", r"orman genel mudurlug"),
             ("egm", r"emniyet genel mudurlug"), ("jandarma", r"jandarma"), ("sahil", r"sahil guvenlik"),
             ("msb", r"milli savunma bakanlig")]
 
@@ -487,10 +500,12 @@ def grup_bul(ilan):
 
 
 def oncelikli_mi(ilan):
-    """Cezaevi ve orman işçiliği alımları ayrı, öne çıkan bir bildirimle gider."""
+    """Cezaevi, kâtiplik ve orman işçiliği alımları ayrı, öne çıkan bir bildirimle gider."""
     s = sade(ilan.kurum + " " + ilan.baslik + " " + " ".join(k.ad for k in ilan.kadrolar))
     if re.search(r"infaz (?:ve )?koruma|ceza (?:ve )?(?:tevkif|infaz)|cezaev", s):
         return "cezaevi"
+    if re.search(r"(?:zabit|icra) katib", s):
+        return "katip"
     if re.search(r"orman isci|orman yangin|arazoz", s) or (re.search(r"orman genel|orman bolge|orman isletme", s)
                                                           and re.search(r"\bisci", s)):
         return "orman"

@@ -110,6 +110,26 @@ def maddeler(metin):
     return [m for m in (duz(p) for p in _MADDE.split(metin or "")) if len(m) > 2]
 
 
+_YENI_MADDE = re.compile(r"^(?:\(?\d{1,2}\s?[.)-]|\(?[a-zçğıöşü]\s?[.)-]|[IVX]{1,4}\s?[.)-]|[A-ZÇĞİÖŞÜ]\s?[.)-]|"
+                         "[-–•●▪*\u2022\uf000-\uf8ff])")
+
+
+def pdf_satirlari(metin):
+    """PDF metnini satırlara ayırır; satır sonunda bölünmüş cümleleri birleştirir, sayfa numaralarını atar."""
+    cikan = []
+    for ham in (metin or "").split("\n"):
+        s = duz(ham)
+        if not s or re.fullmatch(r"[-–]?\s?\d{1,3}\s?[-–]?", s):
+            continue
+        onceki = cikan[-1] if cikan else ""
+        if onceki and not _YENI_MADDE.match(s) and not re.search(r"[.:;!?]$", onceki) \
+                and (len(onceki) >= 60 or s[0].islower()):
+            cikan[-1] = f"{onceki} {s}"
+        else:
+            cikan.append(s)
+    return cikan
+
+
 def iller(metin):
     """Metinde adı geçen iller (sırayla, tekrarsız)."""
     gorulen = []
@@ -209,7 +229,8 @@ def son_basvuru(satirlar, tablolar=(), bugun=None):
                 ekle(2, t2, satir[e2:e2 + 60])
         # "16-21 Aralık 2026 tarihleri arasında"
         for t, b, e in ts:
-            if re.search(r"(?<!\d)\d{1,2}\s?[-–]\s?$", satir[:b]) and re.match(r"\s*tarihleri aras", satir[e:e + 30]):
+            if re.search(r"(?<!\d)\d{1,2}\s?[-–]\s?$", satir[:b]) and (
+                    re.match(r"\s*tarihleri aras", satir[e:e + 30]) or re.search(r"basvuru tarih", s)):
                 ekle(2, t, satir[e:e + 60])
         # "... 18 Aralık 2026 tarihi saat 16.00'ya kadar uzatılmıştır / yapılacaktır"
         for t, _, e in ts:

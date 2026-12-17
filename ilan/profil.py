@@ -74,19 +74,19 @@ def _ondalik(metin, alt, ust):
 
 
 def deger_coz(anahtar, metin):
-    """-> (değer, hata). 'kilo', '88' -> (88.0, None)."""
+    """-> (değer, hata). 'kilo', '80' -> (80.0, None)."""
     s = sade(metin)
     if anahtar == "puan":
         x = _ondalik(metin, 1, 100)
-        return (x, None) if x is not None else (None, "puan 0 ile 100 arasında olmalı, örnek: puan=70,5")
+        return (x, None) if x is not None else (None, "puan 0 ile 100 arasında olmalı, örnek: puan=75,5")
     if anahtar == "boy":
         x = _ondalik(metin, 1, 230)
         if x is not None and x < 3:
             x = round(x * 100)
-        return (int(x), None) if x and 120 <= x <= 230 else (None, "boy santimetre olmalı, örnek: boy=176")
+        return (int(x), None) if x and 120 <= x <= 230 else (None, "boy santimetre olmalı, örnek: boy=175")
     if anahtar == "kilo":
         x = _ondalik(metin, 30, 250)
-        return (x, None) if x else (None, "kilo örneği: kilo=85")
+        return (x, None) if x else (None, "kilo örneği: kilo=80")
     if anahtar == "dogum":
         t = tarihler(metin)
         return (t[0][0], None) if t and 1940 <= t[0][0].year <= date.today().year - 14 \
@@ -124,11 +124,11 @@ _ESLER = {"dogumtarihi": "dogum", "dogum tarihi": "dogum", "sehir": "il", "ikame
 
 
 def guncelle(profil, metin):
-    """'puan=70 boy=176 ...' satırını profile işler: -> (değişen anahtarlar, hatalar)."""
+    """'puan=70 boy=175 ...' satırını profile işler: -> (değişen anahtarlar, hatalar)."""
     degisen, hatalar = [], []
     parcalar = list(re.finditer(r"([A-Za-zÇĞİÖŞÜçğıöşü]+)\s*[=:]\s*", metin or ""))
     if not parcalar:
-        return [], ["Bilgiyi şöyle yaz: /bilgi kilo=88"]
+        return [], ["Bilgiyi şöyle yaz: /bilgi kilo=80"]
     for m, sonraki in zip(parcalar, parcalar[1:] + [None]):
         ham = metin[m.end():sonraki.start() if sonraki else len(metin)].strip(" ,;\n")
         anahtar = sade(m.group(1))

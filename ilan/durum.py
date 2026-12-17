@@ -14,6 +14,7 @@ from .profil import Profil
 
 ILAN_TUTMA = 120 * 86400       # görülen ilanlar 120 gün hatırlanır
 ELENME_TUTMA = 30 * 86400      # "neden elendi" sayımı son 30 günü gösterir
+GUNSUZ_TUTMA = 21 * 86400      # son günü okunamayan ilan açık listesinde en fazla bu kadar durur
 
 
 def _kilit(token):
@@ -67,7 +68,8 @@ class Durum:
         self.v["imza"] = {k: x for k, x in self.v["imza"].items() if x.get("d") != "elendi"}
         self.v["son_tam"] = self.v["son_tarama"] = 0
 
-    def acik_ekle(self, kayit):
+    def acik_ekle(self, kayit, an=None):
+        kayit.setdefault("t", int(an or time.time()))
         self.v["acik"] = [a for a in self.v["acik"] if a["k"] != kayit["k"]] + [kayit]
 
     def acik_ilanlar(self, bugun=None):
@@ -85,4 +87,5 @@ class Durum:
         self.v["imza"] = {k: x for k, x in self.v["imza"].items() if an - x.get("t", 0) < ILAN_TUTMA}
         self.v["elenme"] = [x for x in self.v["elenme"] if an - x[0] < ELENME_TUTMA]
         sinir = date.fromtimestamp(an - 3 * 86400).isoformat()
-        self.v["acik"] = [a for a in self.v["acik"] if not a.get("son") or a["son"] >= sinir][-200:]
+        self.v["acik"] = [a for a in self.v["acik"]
+                          if (a["son"] >= sinir if a.get("son") else an - a.get("t", 0) < GUNSUZ_TUTMA)][-200:]

@@ -1,4 +1,5 @@
 """Telegram mesajlarının biçimi."""
+import re
 from datetime import date
 
 from bot.ortak import html_kacis, kisalt, sade
@@ -7,7 +8,7 @@ from .metin import gun_yaz
 from .sartlar import ad_duzelt
 
 GUNLER = ["Pazartesi", "Salı", "Çarşamba", "Perşembe", "Cuma", "Cumartesi", "Pazar"]
-ETIKET = {"cezaevi": "🔴 <b>CEZAEVİ ALIMI</b>", "orman": "🌲 <b>ORMAN İŞÇİSİ ALIMI</b>"}
+ETIKET = {"cezaevi": "🔴 <b>CEZAEVİ ALIMI</b>", "katip": "⌨️ <b>KÂTİPLİK ALIMI</b>", "orman": "🌲 <b>ORMAN İŞÇİSİ ALIMI</b>"}
 NEDEN_ADI = {
     "bolum": "lise bölümü şartı", "belge_guvenlik": "özel güvenlik kartı", "cinsiyet": "yalnızca kadın",
     "deneyim": "iş deneyimi", "belge_bilgisayar": "bilgisayar sertifikası", "belge_operator": "operatör belgesi",
@@ -15,6 +16,10 @@ NEDEN_ADI = {
     "askerlik": "askerliğini yapmış olmak", "yas": "yaş", "ikamet": "ikamet", "puan": "KPSS puanı", "boy": "boy",
     "ogrenci": "üniversite kaydı", "ozel_grup": "engelli/eski hükümlü/TMY",
 }
+
+
+def baslik_yaz(baslik):
+    return kisalt(ad_duzelt(re.sub(r"\s*\[[^\]]*\]\s*$", "", baslik)), 170)
 
 
 def kalan_gun(gun, bugun=None):
@@ -46,7 +51,7 @@ def ilan_mesaji(ilan, uyanlar, oncelik=None, bugun=None):
     """uyanlar: [(kadro, sonuç)] -> (metin, butonlar)."""
     notlu = any(s.durum == "notlu" for _, s in uyanlar)
     satirlar = [ETIKET.get(oncelik) or ("🟡 <b>ŞARTLI İLAN</b>" if notlu else "🟢 <b>SANA UYGUN İLAN</b>")]
-    satirlar.append(f"<b>{html_kacis(kisalt(ilan.baslik, 170))}</b>")
+    satirlar.append(f"<b>{html_kacis(baslik_yaz(ilan.baslik))}</b>")
     if ilan.ozel.get("iskur") and ilan.kurum:
         satirlar.append(html_kacis(ad_duzelt(ilan.kurum)))
     if ilan.sehir:
@@ -73,12 +78,13 @@ def ilan_mesaji(ilan, uyanlar, oncelik=None, bugun=None):
     if secim:
         satirlar.append(f"📝 {html_kacis(secim)}")
     satirlar += [f"ℹ️ {html_kacis(b)}" for b in ilan.ozel.get("bilgi") or []]
+    satirlar += [f"📊 {html_kacis(b)}" for b in ilan.ozel.get("taban") or []]
     satirlar.append(son_gun_satiri(ilan.son_gun, ilan.son_saat, bugun))
     return _kirp(satirlar), _butonlar(ilan)
 
 
 def belirsiz_mesaji(ilan, neden, oncelik=None, bugun=None):
-    satirlar = [ETIKET.get(oncelik) or "🔎 <b>KONTROL ET</b>", f"<b>{html_kacis(kisalt(ilan.baslik, 170))}</b>"]
+    satirlar = [ETIKET.get(oncelik) or "🔎 <b>KONTROL ET</b>", f"<b>{html_kacis(baslik_yaz(ilan.baslik))}</b>"]
     if ilan.kurum and sade(ilan.kurum)[:12] not in sade(ilan.baslik):
         satirlar.append(html_kacis(ad_duzelt(ilan.kurum)))
     satirlar += ["", html_kacis(neden), "", son_gun_satiri(ilan.son_gun, ilan.son_saat, bugun)]

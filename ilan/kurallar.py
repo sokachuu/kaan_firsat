@@ -69,7 +69,7 @@ def lise_duzeyi(kadro, ilan):
     return None
 
 
-def _bolum(oz, sonuc):
+def _bolum(oz, sonuc, genel_metinden=False):
     genel, ozel = False, None
     for m in oz:
         s = sade(m)
@@ -82,9 +82,10 @@ def _bolum(oz, sonuc):
             continue
         elif _OZEL_ALAN.search(s):
             ozel = m
-    if ozel:
+    if ozel and not (genel and genel_metinden):     # genel metinde ikisi birden geçiyorsa kesin sayılmaz
         sonuc.ele("bolum", "Belirli bir lise bölümü/alanı istiyor")
-    return genel or bool(ozel)
+        return True
+    return genel and not ozel
 
 
 # ---------------------------------------------------------------- belgeler
@@ -152,9 +153,12 @@ _SINIF_ADI = r"(?:m|a[12]?|b1?e?|c1?e?|d1?e?|f|g|e)"
 _SINIF_LISTE = re.compile(rf"\b({_SINIF_ADI}(?: (?:(?:ve|veya|ya da|yahut) )?{_SINIF_ADI})*) (?:\w+ ){{0,2}}?(?:sinif|tipi?\b|surucu|ehliyet)")
 
 
-def ehliyet_siniflari(metin):
+def ehliyet_siniflari(metin, yeni=False):
     """'(E) ve (G) sınıfı' -> (['e','g'], True); 'B veya E sınıfı ... D sınıfı' -> (['b','e','d'], False)."""
     s = sade(metin)
+    # "1 Ocak 2016 öncesi B, sonrası D1": ehliyetini 2016'dan sonra alanlar için sonraki sınıf geçerlidir
+    if yeni and "2016" in s and "oncesi" in s and "sonrasi" in s:
+        s = s[s.index("sonrasi"):]
     siniflar, hepsi = [], False
     for m in _SINIF_LISTE.finditer(s):
         parca = m.group(1)
@@ -173,7 +177,7 @@ def _ehliyet(maddeler_, profil, sonuc, oncelikli):
             continue
         if re.search(r"tercih sebebi|tercih edil|tercihen|sisteme|yuklen|fotokopi|suret|ornegi|\basli|saglik rapor", s):
             continue
-        siniflar, hepsi = ehliyet_siniflari(m)
+        siniflar, hepsi = ehliyet_siniflari(m, yeni=bool(profil.dogum and profil.dogum.year >= 1998))
         kapsam = profil.ehliyet_kapsami()
         if not siniflar:
             belirsiz = True
@@ -385,12 +389,14 @@ def _kpss(kadro, ilan, profil, sonuc):
         return None
     taban = kadro.taban
     if taban is None:
+        ad, adaylar = sade(kadro.ad), []
         for m in maddeler(ilan.genel):
             s = sade(m)
-            if re.search(r"puan", s) and (re.search(r"p ?94|kpss|ortaogretim|lise", s)):
-                taban = taban_oku(m)
-                if taban:
-                    break
+            if "puan" in s and (ad in s or re.search(r"p ?94|kpss|ortaogretim|lise|puan almis ol", s)):
+                n = taban_oku(m)
+                if n:
+                    adaylar.append((0 if ad in s else 1, len(adaylar), n))
+        taban = min(adaylar)[2] if adaylar else None
     yillar = set(re.findall(r"(20\d{2})(?: yili)?(?: (?:kpss|kamu personel|yilinda yapilan))", oz + " " + genel))
     yillar |= set(re.findall(r"kpss ?(20\d{2})", oz + " " + genel))
     if yillar and "2026" not in yillar and max(yillar) < "2026":
@@ -448,7 +454,7 @@ def degerlendir(kadro, ilan, profil, oncelikli=False):
         sonuc.ele("cinsiyet", "Yalnızca kadın alıyor" if cins == "kadin" else "Yalnızca erkek alıyor")
 
     ozde_okul = any("mezun" in sade(m) for m in oz)
-    okul_genel = _bolum(oz if ozde_okul else genel, sonuc) if (ozde_okul or tek_tip) else True
+    okul_genel = _bolum(oz if ozde_okul else genel, sonuc, not ozde_okul) if (ozde_okul or tek_tip) else True
     if not okul_genel:
         s = sade(kadro.metin)
         if not re.search(r"^(?:ortaogretim|lise)\b|\bortaogretim (?:p ?94|kpss)", s) \
@@ -484,3 +490,10 @@ def lise_gecer_mi(ilan):
     """Kadroları okunamayan ilanda lise düzeyinden söz ediliyor mu."""
     s = sade(ilan.genel + " " + " ".join(k.metin for k in ilan.kadrolar))
     return bool(re.search(r"\bp ?94\b|kpssp94|(?:ortaogretim|\blise)(?: \w+){0,8} mezun", s))
+
+
+def okul_yaziyor_mu(ilan):
+    """İlanda herhangi bir öğrenim düzeyi geçiyor mu (geçmiyorsa şartlar ekteki kılavuzdadır)."""
+    s = sade(ilan.genel + " " + " ".join(k.metin for k in ilan.kadrolar))
+    return lise_gecer_mi(ilan) or bool(re.search(
+        r"\bp ?0?3\b|kpssp ?0?3\b|\bp ?93\b|kpssp93|lisans|fakulte|yuksekokul|\blise\b|ortaogretim|ilkogretim", s))

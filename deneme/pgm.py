@@ -1,21 +1,25 @@
-import base64, io, re, tarfile, time, sys
+import base64, io, sys, tarfile
 sys.path.insert(0, ".")
 from ilan.kaynaklar import Ag
-ag = Ag(); dosyalar = {}
-for ad, u in [("pgm_tum.html", "https://pgm.adalet.gov.tr/Home/TumHaberler/1"), ("pgm_ana.html", "https://pgm.adalet.gov.tr/"),
-              ("pgm_2026.html", "https://pgm.adalet.gov.tr/Home/SayfaDetay/2026sozlesmelitasra"),
-              ("pgm_2025.html", "https://pgm.adalet.gov.tr/Home/SayfaDetay/sozlesmeli-zabit-katibi-alimi-ilani30072025051208"),
-              ("cte_334.html", "https://cte.adalet.gov.tr/Home/SayfaDetay/334-sozlesmeli-personel-komisyon-alim-ilani05062026051122"),
-              ("osm1.html", "https://osmaniye.adalet.gov.tr/2026-yili-sozlesmeli-zabit-katipligi-sozlu-sinava-katilacaklarin-ilani"),
-              ("sg_memur.html", "https://www.sg.gov.tr/sahil-guvenlik-komutanligi-2026-yili-aciktan-devlet-memuru-temini-basvuru-kilavuzu")]:
+ag = Ag()
+for u in ["https://pgm.adalet.gov.tr/robots.txt", "https://www.sg.gov.tr/robots.txt", "https://www.ogm.gov.tr/robots.txt",
+          "https://www.ilan.gov.tr/robots.txt", "https://personeltemin.msb.gov.tr/robots.txt"]:
     try:
-        t = ag.sayfa(u); dosyalar[ad] = t.encode(); print("SAYFA", ad, len(t))
-    except Exception as e: print("SAYFA", ad, e)
-try:
-    from ilan.kaynaklar import Duyuru; from ilan import asker
-    a = Duyuru.kilavuz_adresi(dosyalar["sg_memur.html"].decode(), "https://www.sg.gov.tr/x"); print("SG PDF", a)
-    dosyalar["sg_memur.txt"] = asker.pdf_metni(ag.dosya(a)).encode()
-except Exception as e: print("SG", type(e).__name__, e)
+        r = ag.oturum.get(u, timeout=40); print("ROBOTS", u, r.status_code, r.headers.get("content-type"))
+        if r.status_code == 200 and "text/plain" in (r.headers.get("content-type") or ""):
+            print("\n".join(x for x in r.text.splitlines() if x.strip())[:700])
+    except Exception as e: print("ROBOTS", u, type(e).__name__)
+dosyalar = {}
+for ad, u in [("ogm_kgg.html", None), ("egm_isci.html", None)]:
+    pass
+from ilan.kaynaklar import kurum_kaynaklari
+for k in kurum_kaynaklari():
+    try:
+        og, _ = k.liste(ag)
+        for o in og[:3]:
+            h = ag.krom(o.url) if k.kod == "msb" else ag.sayfa(o.url)
+            dosyalar[f"canli_{k.kod}_{len(dosyalar)}.html"] = h.encode(); print("SAYFA", k.kod, o.tarih, o.baslik[:80], len(h))
+    except Exception as e: print("HATA", k.kod, type(e).__name__, e)
 b = io.BytesIO()
 with tarfile.open(fileobj=b, mode="w:xz") as t:
     for ad, icerik in dosyalar.items():
@@ -24,3 +28,6 @@ kod = base64.b64encode(b.getvalue()).decode()
 print("PAKET-BASLA")
 for i in range(0, len(kod), 4000): print("P|" + kod[i:i+4000])
 print("PAKET-BITTI")
+print("TESHIS-BASLA")
+from ilan.teshis import calistir
+calistir()

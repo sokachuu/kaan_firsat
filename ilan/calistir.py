@@ -18,8 +18,9 @@ from . import mesaj as M
 from .durum import Durum
 from .kaynaklar import (Ag, AgHatasi, IlanGov, Iskur, grup_bul, kurum_kaynaklari, oncelikli_mi, ust_duzey_mi,
                         uzatma_mi)
-from .kurallar import ilani_degerlendir, lise_gecer_mi, secim_yontemi
-from .sartlar import Ilan
+from .kurallar import ilani_degerlendir, lise_gecer_mi, okul_yaziyor_mu, secim_yontemi
+from .sartlar import Ilan, il_kontenjani
+from .tabanlar import taban_satiri
 
 KOK = Path(__file__).resolve().parent.parent
 VERI = KOK / "ilan_veri"
@@ -187,7 +188,7 @@ class Calisma:
             if self.sure_doldu():
                 log("Süre doldu, kalan ilanlar sonraki tura kaldı.")
                 return False
-            if kaynak.kod == "ilangov" and ust_duzey_mi(o.baslik):
+            if kaynak.kod != "iskur" and ust_duzey_mi(o.baslik):
                 self.durum.isaretle(kaynak.kod, o.kimlik, "ust")
                 continue
             self.sayac["yeni"] += 1
@@ -254,6 +255,8 @@ class Calisma:
             ilan.ozel.setdefault("secim", secim_yontemi(ilan))
         uyanlar = [(k, s) for k, s in sonuclar if s.durum != "elendi"]
         if uyanlar:
+            if "asker" not in ilan.ozel:
+                self.ek_bilgi(ilan, uyanlar, profil, grup)
             metin, butonlar = M.ilan_mesaji(ilan, uyanlar, oncelik)
             durumu = "notlu" if any(s.durum == "notlu" for _, s in uyanlar) else "uygun"
             kadro = ", ".join(dict.fromkeys(k.ad for k, _ in uyanlar))
@@ -264,12 +267,31 @@ class Calisma:
             if imza:
                 self.durum.v["imza"][imza] = {"s": kaynak.kod, "t": int(time.time()), "d": "elendi"}
             return "elendi"
-        if oncelik or (not ilan.kadrolar and lise_gecer_mi(ilan)):
-            metin, butonlar = M.belirsiz_mesaji(
-                ilan, "Bu ilandaki kadroları tek tek okuyamadım ama lise mezunu geçiyor. Şartlarına ilandan bak."
-                if not oncelik else "Yeni bir alım duyurusu. Şartlarını okuyamadım, ilandan bak.", oncelik)
+        neden = None
+        if lise_gecer_mi(ilan) and (oncelik or not ilan.kadrolar):
+            neden = "Bu ilandaki kadroları tek tek okuyamadım ama lise mezunu geçiyor. Şartlarına ilandan bak."
+        elif not ilan.kadrolar and (oncelik or kaynak.grup) and not okul_yaziyor_mu(ilan):
+            neden = "Yeni bir alım duyurusu. Şartlarını okuyamadım, ilandan bak."
+        if neden:
+            metin, butonlar = M.belirsiz_mesaji(ilan, neden, oncelik)
             return self.ilani_gonder(kaynak, oge, ilan, metin, butonlar, "belirsiz", "Şartları ilandan bak", imza)
         return "ust"
+
+    @staticmethod
+    def ek_bilgi(ilan, uyanlar, profil, grup):
+        """Klavye sınavı, tek başvuru hakkı ve geçen alımın tabanı gibi karar verdiren bilgiler."""
+        s = sade(ilan.genel + " " + " ".join(k.metin for k, _ in uyanlar))
+        bilgi = ilan.ozel.setdefault("bilgi", [])
+        if re.search(r"uc dakikada(?: \w+){0,8} doksan kelime", s):
+            kim = ", ".join(k.ad for k, _ in uyanlar if re.search(r"uc dakikada(?: \w+){0,8} doksan kelime",
+                                                                  sade(k.metin)))
+            bilgi.append((f"{kim}: " if kim else "") + "bilgisayarda 3 dakikada en az 90 doğru kelime yazma sınavı var")
+        if re.search(r"sadece bir unvan icin|birden fazla adalet komisyonuna|farkli komisyona birden fazla basvuru", s):
+            bilgi.append("Yalnızca bir ünvana ve bir yere başvurabiliyorsun; fazlası hepsini geçersiz yapıyor")
+        pay = il_kontenjani(ilan, profil.il)
+        if pay:
+            bilgi.append(f"{profil.il} kontenjanı: {pay}")
+        ilan.ozel["taban"] = [t for t in (taban_satiri(k, profil, grup) for k, _ in uyanlar) if t]
 
     def duzeltme_isle(self, kaynak, oge, ilan):
         """Süre uzatımı / düzeltme / iptal: daha önce gönderilmiş ilanla eşleştirir."""
@@ -302,7 +324,7 @@ class Calisma:
             return None
         yakin = ilan.son_gun is not None and (ilan.son_gun - date.today()).days <= 2
         self.durum.acik_ekle({
-            "k": f"{kaynak.kod}:{oge.kimlik}", "baslik": ilan.baslik, "url": ilan.url, "kadro": kadro, "d": durumu,
+            "k": f"{kaynak.kod}:{oge.kimlik}", "baslik": M.baslik_yaz(ilan.baslik), "url": ilan.url, "kadro": kadro, "d": durumu,
             "son": ilan.son_gun.isoformat() if ilan.son_gun else None, "saat": ilan.son_saat,
             "kurum": sade(ilan.kurum), "hatirlatildi": yakin})
         if imza:
