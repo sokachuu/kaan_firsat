@@ -37,4 +37,8 @@ def calistir():
                   f"{len(lise)} lise | {i.ozel.get('secim') or secim_yontemi(i)} | {time.time() - bas:.0f} sn")
             for x in lise[:6]:
                 print(f"        - {x.ad} | {x.adet} | {x.cinsiyet} | {x.taban}")
+            if not i.son_gun or not i.kadrolar:
+                satirlar = [s for s in i.genel.split("\n") if "başvur" in s.lower() and any(c.isdigit() for c in s)]
+                for s in satirlar[:8]:
+                    print(f"        ? {s[:230]}")
     ag.kapat()

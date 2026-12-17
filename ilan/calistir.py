@@ -26,6 +26,7 @@ VERI = KOK / "ilan_veri"
 TARAMA_ARALIGI = 50 * 60            # siteler en sık 50 dakikada bir taranır
 TAM_TARAMA = 20 * 3600              # günde bir kez listenin tamamı gezilir
 TUR_SINIRI = 14 * 60                # bir tur en fazla bu kadar sürer; kalanlar sonraki tura kalır
+ESKI_DUYURU = 14                    # son günü yazmayan duyuru bu kadar günden eskiyse geçilir
 HATA_UYARISI = 24                   # bir site bu kadar tur üst üste okunamazsa haber verilir
 
 
@@ -233,6 +234,8 @@ class Calisma:
             return "yok"
         if ilan.son_gun and ilan.son_gun < date.today():
             return "gecmis"
+        if not ilan.son_gun and oge.tarih and (date.today() - oge.tarih).days > ESKI_DUYURU:
+            return "gecmis"          # son günü okunamayan eski duyuru yeni ilan gibi gönderilmesin
         oncelik = oncelikli_mi(ilan)
         grup = kaynak.grup or grup_bul(ilan)
         imza = f"{grup}|{ilan.son_gun}" if grup and ilan.son_gun else None
