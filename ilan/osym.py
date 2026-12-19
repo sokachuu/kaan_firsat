@@ -584,8 +584,7 @@ def tercih_satiri(kayit, bugun=None):
     except ValueError:
         bas = None
     aralik = f"{gun_yaz(bas)} – " if bas and bas < gun else ""
-    return (f"🗓 Tercih: {aralik}<b>{gun_yaz(gun)} {GUNLER[gun.weekday()]}{saat}</b>'a kadar "
-            f"({kalan_gun(gun, bugun)})")
+    return f"🗓 Tercih: {aralik}<b>{gun_yaz(gun)} {GUNLER[gun.weekday()]}{saat}</b> ({kalan_gun(gun, bugun)})"
 
 
 _ETIKET = {"cezaevi": "🔴 Cezaevi kadrosu var", "katip": "⌨️ Kâtiplik kadrosu var", "orman": "🌲 Orman kadrosu var"}
