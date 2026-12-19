@@ -1,14 +1,14 @@
 # Fırsat Botu Durumu
 
-Son güncelleme: 19.12.2026 00:26 (günde bir kez güncellenir)
+Son güncelleme: 20.12.2026 00:25 (günde bir kez güncellenir)
 
-- Bugün incelenen ürün: 912
+- Bugün incelenen ürün: 953
 - Bugün gönderilen fırsat: 0
-- Şimdiye kadar gönderilen fırsat: 76
-- Fiyat geçmişi tutulan ürün: 11.579
+- Şimdiye kadar gönderilen fırsat: 79
+- Fiyat geçmişi tutulan ürün: 12.037
 
 ## Kaynaklar
 
 - Akakçe: çalışıyor
 - Trendyol: çalışıyor
-- Hepsiburada: 1 turdur erişilemiyor (www.hepsiburada.com: HTTP 403)
+- Hepsiburada: çalışıyor
