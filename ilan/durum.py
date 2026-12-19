@@ -17,6 +17,7 @@ from .profil import Profil
 ILAN_TUTMA = 120 * 86400       # görülen ilanlar 120 gün hatırlanır
 ELENME_TUTMA = 30 * 86400      # "neden elendi" sayımı son 30 günü gösterir
 GUNSUZ_TUTMA = 21 * 86400      # son günü okunamayan ilan açık listesinde en fazla bu kadar durur
+OSYM_TUTMA = 400 * 86400       # KPSS dönemleri bir yıldan biraz fazla hatırlanır
 
 
 def _kilit(token):
@@ -38,7 +39,7 @@ class Durum:
         except (InvalidToken, OSError, ValueError):
             self.v = {}
         for k, bos in (("ilan", {}), ("acik", []), ("imza", {}), ("kaynak", {}), ("elenme", []), ("hafta", {}),
-                       ("acilmayan", {})):
+                       ("acilmayan", {}), ("osym", {})):
             self.v.setdefault(k, bos)
         return self
 
@@ -99,6 +100,10 @@ class Durum:
         self.v["ilan"] = {k: x for k, x in self.v["ilan"].items() if an - x.get("t", 0) < ILAN_TUTMA}
         self.v["imza"] = {k: x for k, x in self.v["imza"].items() if an - x.get("t", 0) < ILAN_TUTMA}
         self.v["elenme"] = [x for x in self.v["elenme"] if an - x[0] < ELENME_TUTMA]
+        o = self.v["osym"]
+        o["donem"] = {k: x for k, x in o.get("donem", {}).items() if an - x.get("t", 0) < OSYM_TUTMA}
+        if len(o.get("gecmis", {})) > 4:
+            o["gecmis"] = dict(sorted(o["gecmis"].items(), key=lambda x: [int(p) for p in x[0].split("/")])[-4:])
         sinir = date.fromtimestamp(an - 3 * 86400).isoformat()
         self.v["acik"] = [a for a in self.v["acik"]
                           if (a["son"] >= sinir if a.get("son") else an - a.get("t", 0) < GUNSUZ_TUTMA)][-200:]

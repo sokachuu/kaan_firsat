@@ -392,6 +392,7 @@ def ortam(monkeypatch, tmp_path):
     monkeypatch.setattr(C, "Iskur", lambda: BosIskur({}))
     monkeypatch.setattr(C, "IlanGov", lambda: SahteKaynak(ilanlar))
     monkeypatch.setattr(C, "TARAMA_ARALIGI", 0)
+    monkeypatch.setattr(C.osym, "BAKIS_ARALIGI", 10 ** 12)      # ÖSYM ayrı testte
     tg = SahteTg()
 
     class Ag:

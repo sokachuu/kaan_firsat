@@ -1,6 +1,7 @@
 """Teşhis: siteleri dener ve okunan ilanların HERKESE AÇIK şartlarını yazar. Kişisel bilgi kullanmaz."""
 import time
 
+from . import osym
 from .kaynaklar import Ag, IlanGov, Iskur, kurum_kaynaklari, ust_duzey_mi
 from .kurallar import lise_duzeyi, secim_yontemi
 from .metin import ILLER
@@ -41,4 +42,24 @@ def calistir():
                 satirlar = [s for s in i.genel.split("\n") if "başvur" in s.lower() and any(c.isdigit() for c in s)]
                 for s in satirlar[:8]:
                     print(f"        ? {s[:230]}")
+    osym_dene(ag)
     ag.kapat()
+
+
+def osym_dene(ag):
+    """ÖSYM KPSS kılavuz ve sayısal bilgi listeleri; en yeni kılavuzun herkese açık sayıları."""
+    bas = time.time()
+    try:
+        kilavuzlar, sayisallar = osym.kilavuz_listesi(ag), osym.sayisal_listesi(ag)
+        print(f"✔ ÖSYM: {len(kilavuzlar)} kılavuz, {len(sayisallar)} sayısal bilgi, {time.time() - bas:.0f} sn")
+        for d in [x for x in kilavuzlar if x.genel_mi][:1]:
+            k = osym.kilavuz_oku(ag, d)
+            print(f"   • KPSS-{d.kod} ({d.tarih}): " + (
+                f"{k['toplam_kod']} satır, {k['toplam_kadro']} kadro, bölüm şartsız {k['genel_kadro']} kadro, "
+                f"tercih {k.get('bas')} – {k.get('son')} {k.get('saat') or ''}, {len(k['anlam'])} kod anlamı"
+                if k else "lise tablosu yok"))
+        for d in [x for x in sayisallar if x.genel_mi][:1]:
+            t = osym.taban_oku(ag, d)
+            print(f"   • KPSS-{d.kod} sonuçları: {len(t) if t else 0} satırlık lise taban tablosu")
+    except Exception as e:
+        print(f"✖ ÖSYM: {type(e).__name__}: {e}")

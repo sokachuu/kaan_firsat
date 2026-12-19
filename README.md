@@ -61,8 +61,12 @@ lise düzeyi ilanları ayrı bir Telegram botundan gönderir. Kodu `ilan/` klas�
 - **Kurulum:** BotFather'dan ayrı bir bot aç, anahtarını `ILAN_TELEGRAM_TOKEN` adıyla secret olarak ekle, bota
   **Başlat** de ve istediği bilgileri tek mesajda yaz. Bilgiler kodda ya da kayıtlarda değil, bot anahtarıyla
   şifrelenmiş hafızada durur.
-- **Komutlar:** `/ilanlar`, `/bilgi`, `/durum`, `/duraklat`, `/devam`, `/yardim`. Bot yarım saatte bir uyandığı
-  için cevap hemen gelmez.
+- **KPSS merkezi atama (ÖSYM):** Yeni bir KPSS tercih kılavuzu çıkınca lise kadro tablosunu okur, sana uyan
+  kadroları ÖSYM kodlarıyla (önce yakın iller) ve tercih son günüyle gönderir. Mesajda geçmiş dönemlerde sana uyan
+  türden kadroların tabanı da yazar. Yerleştirme sonuçları çıkınca aynı kadroların taban puanlarını gönderir.
+  ÖSYM'ye en sık üç saatte bir bakılır.
+- **Komutlar:** `/ilanlar`, `/kpss`, `/bilgi`, `/durum`, `/duraklat`, `/devam`, `/yardim`. Bot yarım saatte bir
+  uyandığı için cevap hemen gelmez.
 - **İşaretler:** 🟢 bütün şartlar tutuyor, 🟡 bir engel ya da kontrol edilecek şart var, 🔎 şartlar okunamadı.
   Cezaevi, kâtiplik ve orman işçiliği alımları ayrı başlıkla gelir.
 - Bot ilanı yanlış okuyabilir; başvurmadan önce mesajdaki resmî ilana bak.

@@ -8,6 +8,7 @@ import re
 import time
 from datetime import date, datetime
 from pathlib import Path
+from types import SimpleNamespace
 
 from bot.ortak import TR_SAAT, html_kacis, log, sade, simdi
 from bot.telegram import Telegram, TelegramHatasi
@@ -15,6 +16,7 @@ from bot.telegram import Telegram, TelegramHatasi
 from . import asker
 from . import komutlar as K
 from . import mesaj as M
+from . import osym
 from .durum import Durum
 from .kaynaklar import (Ag, AgHatasi, IlanGov, Iskur, grup_bul, kurum_kaynaklari, oncelikli_mi, ust_duzey_mi,
                         uzatma_mi)
@@ -29,6 +31,7 @@ TAM_TARAMA = 20 * 3600              # günde bir kez listenin tamamı gezilir
 TUR_SINIRI = 14 * 60                # bir tur en fazla bu kadar sürer; kalanlar sonraki tura kalır
 ESKI_DUYURU = 14                    # son günü yazmayan duyuru bu kadar günden eskiyse geçilir
 HATA_UYARISI = 24 * 3600            # bir site bu kadar süre hiç okunamazsa haber verilir
+OSYM = SimpleNamespace(kod="osym", ad="ÖSYM (KPSS tercih kılavuzları)")
 
 
 def sessiz_mi(an=None):
@@ -60,6 +63,7 @@ class Calisma:
                 log("Bot duraklatılmış.")
             else:
                 self.tara()
+                self.osym_bak()
                 self.hatirlat()
                 self.haftalik()
         finally:
@@ -126,6 +130,9 @@ class Calisma:
                 continue
             if komut in ("start", "basla"):
                 self.gonder(K.hosgeldin(ad, self.durum.profil))
+            elif komut in ("kpss", "osym", "tercih"):
+                for metin, butonlar in self.kpss_mesajlari():
+                    self.gonder(metin, butonlar)
             elif komut is None:
                 self.gonder("Komutların listesi için /yardim yaz.")
             else:
@@ -359,6 +366,97 @@ class Calisma:
         if imza:
             self.durum.v["imza"][imza] = {"s": kaynak.kod, "t": int(time.time()), "d": "gonderildi"}
         return "gonderildi"
+
+    # ------------------------------------------------------------ ÖSYM KPSS merkezi atama
+    def osym_bak(self):
+        """Yeni KPSS tercih kılavuzu ya da yerleştirme sonucu var mı (en sık üç saatte bir)."""
+        v = self.durum.v["osym"]
+        if time.time() - v.get("son", 0) < osym.BAKIS_ARALIGI or self.sure_doldu():
+            return
+        try:
+            if self.osym_turu(v):
+                v["son"] = int(time.time())
+            self.kaynak_iyi(OSYM)
+        except (AgHatasi, TelegramHatasi) as e:
+            self.kaynak_kotu(OSYM, e)
+        except Exception as e:  # ÖSYM'deki beklenmeyen bir hata botun geri kalanını durdurmasın
+            self.kaynak_kotu(OSYM, AgHatasi(f"beklenmeyen hata ({type(e).__name__})"))
+        self.durum.kaydet()
+
+    def osym_turu(self, v):
+        """-> True: her şey işlendi; False: gönderilemeyen mesaj var, sonraki turda yeniden denenir."""
+        bugun = date.today()
+        donemler, gecmis = v.setdefault("donem", {}), v.setdefault("gecmis", {})
+        kilavuzlar = osym.kilavuz_listesi(self.ag)
+        if not kilavuzlar:
+            raise AgHatasi("ÖSYM: kılavuz listesi okunamadı")
+        yeni = [d for d in kilavuzlar if d.kod not in donemler and (
+            (d.tarih and (bugun - d.tarih).days <= osym.YENI_SINIR) or (not d.tarih and d in kilavuzlar[:3]))]
+        log(f"ÖSYM: listede {len(kilavuzlar)} KPSS kılavuzu, {len({d.kod for d in yeni})} yeni")
+        tamam, sayisallar = True, None
+        for kod in dict.fromkeys(d.kod for d in yeni):
+            kayit = None
+            for d in (x for x in yeni if x.kod == kod):      # aynı dönemin değişiklik sayfası da listede olabilir
+                kayit = osym.kilavuz_oku(self.ag, d)
+                if kayit:
+                    break
+            if not kayit:
+                donemler[kod] = {"durum": "lise_yok", "t": int(time.time())}
+                continue
+            log(f"ÖSYM KPSS-{kod}: lise tablosunda {kayit['toplam_kod']} satır")
+            if kayit.get("son") and kayit["son"] < bugun.isoformat():
+                kayit["durum"] = "gecmis"
+            else:
+                if sayisallar is None:
+                    sayisallar = osym.sayisal_listesi(self.ag)
+                onceki = osym.gecmis_ozeti(gecmis, osym.gecmis_hesapla(self.ag, kilavuzlar, sayisallar, kod, gecmis),
+                                           self.durum.profil)
+                if not self.osym_gonder(osym.kilavuz_mesajlari(kayit, self.durum.profil, onceki)):
+                    tamam = False
+                    continue
+                kayit["durum"] = "gonderildi"
+            donemler[kod] = kayit
+            self.durum.kaydet()
+        bekleyen = {k for k, x in donemler.items() if x.get("durum") == "gonderildi" and not x.get("sonuc")}
+        if bekleyen:
+            if sayisallar is None:
+                sayisallar = osym.sayisal_listesi(self.ag)
+            for d in sayisallar:
+                kayit = donemler.get(d.kod)
+                if d.kod not in bekleyen or kayit.get("sonuc"):
+                    continue
+                tabanlar = osym.taban_oku(self.ag, d)
+                if not tabanlar:
+                    continue
+                if not self.osym_gonder(osym.sonuc_mesajlari(kayit, tabanlar, self.durum.profil)):
+                    tamam = False
+                    continue
+                gecmis[d.kod] = osym.gecmis_kaydi(kayit, tabanlar)
+                kayit["sonuc"] = {"t": int(time.time()), "taban": gecmis[d.kod]["taban"]}
+                log(f"ÖSYM KPSS-{d.kod}: yerleştirme sonuçları okundu")
+        return tamam
+
+    def osym_gonder(self, mesajlar):
+        """Mesajları sırayla gönderir -> ilk mesaj gittiyse True."""
+        sonuclar = [self._say(self.gonder(metin, butonlar)) for metin, butonlar in mesajlar]
+        return bool(sonuclar and sonuclar[0])
+
+    def kpss_mesajlari(self, bugun=None):
+        """/kpss: tercihi açık dönemde sana uyan kadrolar; yoksa son dönemin tabanları."""
+        v = self.durum.v["osym"]
+        bugun = (bugun or date.today()).isoformat()
+        kayitlar = sorted((x for x in v.get("donem", {}).values() if x.get("satirlar")),
+                          key=lambda x: x.get("t", 0), reverse=True)
+        acik = next((x for x in kayitlar if x.get("son") and x["son"] >= bugun), None)
+        if acik:
+            gecmis = v.get("gecmis", {})
+            onceki = osym.gecmis_ozeti(gecmis, osym.son_gecmis(gecmis, acik["donem"]), self.durum.profil)
+            return osym.kilavuz_mesajlari(acik, self.durum.profil, onceki)
+        son = next((x for x in kayitlar if x.get("sonuc")), None)
+        if son:
+            return osym.sonuc_mesajlari(son, son["sonuc"]["taban"], self.durum.profil)
+        return [("Şu an tercihi açık bir KPSS merkezi ataması yok. Yeni tercih kılavuzu çıkınca sana uyan "
+                 "kadroları kodlarıyla göndereceğim.", None)]
 
     # ------------------------------------------------------------ hatırlatma ve haftalık özet
     def hatirlat(self, an=None):

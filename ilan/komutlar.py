@@ -7,6 +7,7 @@ from .profil import guncelle, profil_metni
 
 MENU = [
     ("ilanlar", "Şu an başvurabileceğin ilanlar"),
+    ("kpss", "KPSS merkezi atamada sana uyan kadrolar"),
     ("bilgi", "Bilgilerini gör ya da değiştir: /bilgi kilo=80"),
     ("durum", "Bot çalışıyor mu, neler elendi"),
     ("duraklat", "İlanları durdur"),
@@ -17,6 +18,7 @@ ORNEK = ("/bilgi puan=75,5 boy=175 kilo=75 dogum=01.02.2005 il=Adana cinsiyet=er
          "universite=orgun belge=yok")
 YARDIM = """<b>Komutlar</b>
 /ilanlar – şu an başvurabileceğin ilanlar
+/kpss – KPSS merkezi atamada (ÖSYM tercihi) sana uyan kadrolar
 /bilgi – kayıtlı bilgilerin
 /bilgi kilo=80 – bir bilgiyi değiştir
 /durum – bot çalışıyor mu, ilanlar neden elendi
