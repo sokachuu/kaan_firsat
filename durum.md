@@ -1,11 +1,11 @@
 # Fırsat Botu Durumu
 
-Son güncelleme: 31.12.2026 00:20 (günde bir kez güncellenir)
+Son güncelleme: 01.01.2027 00:24 (günde bir kez güncellenir)
 
-- Bugün incelenen ürün: 991
+- Bugün incelenen ürün: 986
 - Bugün gönderilen fırsat: 0
-- Şimdiye kadar gönderilen fırsat: 157
-- Fiyat geçmişi tutulan ürün: 18.750
+- Şimdiye kadar gönderilen fırsat: 168
+- Fiyat geçmişi tutulan ürün: 19.266
 
 ## Kaynaklar
 
